@@ -11,7 +11,7 @@ Configure your wifi and enable ssh in the Raspberry Imager before flashing the S
 3. Connect to the Raspberry Pi via SSH using the configured wifi network.
 4. Clone this repository:
 ```bash
-git clone git@gitlab.com:Lucas_van_der_Horst/aras_myagv.git
+git clone https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git
 cd aras_myagv
 ```
 5. Run the installation script:
