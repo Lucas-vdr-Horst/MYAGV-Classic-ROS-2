@@ -113,6 +113,139 @@ USB connection and power. Do not substitute an arbitrary `/dev/ttyUSB*` path:
 the lidar may also use one. The demo now shuts down its keyboard node if the
 motor driver exits.
 
+## Lidar and camera demos
+
+The `aibot_demos` package contains only launch demos; it uses the standard
+`camera_ros` and upstream `ydlidar_ros2_driver` packages rather than
+reimplementing either device driver. `install.sh` installs the Jazzy
+`camera_ros` binary package and builds the YDLIDAR SDK and ROS 2 driver from
+pinned upstream revisions. The YDLIDAR driver is not available as a Jazzy
+binary package. Its source checkout in `src/ydlidar_ros2_driver/` is ignored
+by Git.
+
+The lidar demo is available with:
+```bash
+ros2 launch aibot_demos lidar.launch.py
+```
+
+The camera and combined demos are experimental and do not yet provide a
+working camera stream on this robot:
+```bash
+ros2 launch aibot_demos camera.launch.py
+ros2 launch aibot_demos sensors.launch.py
+```
+
+The lidar publishes `/scan` (`sensor_msgs/msg/LaserScan`) in frame `laser`.
+Its USB adapter is identified by serial `0001` and exposed as `/dev/ydlidar`;
+the installer adds a matching udev rule in `config/99-aibot-lidar.rules`. The
+launch file carries over the verified 115200 baud, single-channel mode, and
+0.1–12 m range from the old driver setup. The exact lidar model is not yet
+identified, so its model type, sample rate, scan direction, and frequency
+still need confirmation on the robot before relying on the scan.
+
+The camera node publishes `/image_raw` and `/camera_info`. By default it
+requests 640×480 from the first detected camera; select a device or another
+resolution with launch arguments, for example:
+```bash
+ros2 launch aibot_demos camera.launch.py camera:=0 width:=640 height:=480
+```
+
+The installed Jazzy `camera_ros` detects the camera but its libcamera worker
+crashed before publishing images in testing. `v4l2_camera` published frames,
+but the sampled image data were all zero. The camera demo is not yet usable.
+Camera intrinsics have not been calibrated.
+
+No static transforms for `base_link` to `laser` or `camera_optical_frame` are
+published: the sensor mounting positions and orientations have not been
+measured. Measure those offsets before adding transforms or using the sensor
+frames for navigation.
+
+The base plus both sensors can be launched as a full robot demo with:
+```bash
+ros2 launch aibot_demos robot.launch.py
+```
+This starts the motor base driver but does not command motion. Keep the robot
+secured and its wheels raised during initial bring-up.
+
+To reapply only the lidar udev rule after connecting the adapter:
+```bash
+./install.sh --lidar-udev-only
+ls -l /dev/ydlidar
+```
+
+## Monitor the robot from a Linux laptop
+
+The laptop Docker workstation runs RViz and ROS command-line tools only. The
+robot runs the lidar driver and will run SLAM and other autonomy in the future;
+the workstation starts neither robot nodes nor steering controls.
+
+On the robot, start the lidar demo:
+```bash
+cd ~/aras_myagv
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 launch aibot_demos lidar.launch.py
+```
+
+On a Linux laptop with Docker Engine, Docker Compose, an X11 session (or
+XWayland), and `xhost` installed, clone this repository and run from its
+`command_center` directory. That directory contains only laptop-side files;
+the robot's drivers and launch files remain in `src/`.
+The `osrf/ros:jazzy-desktop` image used here is available for `amd64` laptops;
+an ARM laptop needs a compatible Jazzy desktop image. The X11 permission
+commands below assume a standard rootful Docker installation.
+```bash
+git clone https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git
+cd aras_myagv/command_center
+export ROS_DOMAIN_ID=0
+xhost +si:localuser:root
+docker compose up -d --build
+docker compose exec ros_monitor bash -c \
+  'source /opt/ros/jazzy/setup.bash && exec rviz2 -d /opt/aibot/lidar.rviz'
+```
+
+Run these commands from a terminal in the graphical laptop session, not an SSH
+session on the robot. The RViz configuration displays `/scan` with best-effort
+QoS in the `laser` frame. Software rendering is enabled so the container does
+not require GPU device access. Close RViz to return to the terminal. To inspect
+ROS topics or scan messages, run:
+```bash
+docker compose exec ros_monitor bash -c \
+  'source /opt/ros/jazzy/setup.bash && ros2 topic list -t'
+docker compose exec ros_monitor bash -c \
+  'source /opt/ros/jazzy/setup.bash && ros2 topic echo --once --qos-reliability best_effort /scan'
+```
+
+The laptop and robot must be on the same reachable network and use the same
+`ROS_DOMAIN_ID` (the default is `0`). If you change it, export it in the
+robot terminal **before** launching the lidar, and in the laptop terminal
+before `docker compose up`. For normal DDS discovery, leave
+`ROS_AUTOMATIC_DISCOVERY_RANGE` as `SUBNET` on both hosts and ensure the robot
+is not configured with `ROS_LOCALHOST_ONLY=1`. Use compatible ROS middleware
+implementations on both hosts. Wi-Fi client isolation,
+multicast filtering, VPNs and firewalls can prevent discovery or DDS traffic.
+See the [ROS 2 discovery documentation](https://docs.ros.org/en/jazzy/Tutorials/Advanced/Improved-Dynamic-Discovery.html)
+for static peers and discovery settings. Restart the ROS daemon with
+`ros2 daemon stop` if a CLI topic listing was started with different ROS
+settings.
+
+After use, remove the container and revoke the X11 access grant:
+```bash
+docker compose down
+xhost -si:localuser:root
+```
+
+The X11 grant allows local root processes to access your graphical session while
+enabled; use it only on a trusted laptop. Host networking exposes the container
+to the laptop network. ROS 2 without additional security is not an
+authorization boundary: other nodes on the ROS network can publish commands,
+even though this workstation does not start a steering tool. Use a trusted
+network.
+
+The installer’s `--uninstall` removes the SDK files it installed and the
+lidar udev rule. It leaves the upstream driver checkout and workspace build
+files in place.
+
 Protocol unit tests can be run with:
 ```bash
 source /opt/ros/jazzy/setup.bash

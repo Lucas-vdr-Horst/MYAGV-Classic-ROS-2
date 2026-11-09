@@ -1,0 +1,19 @@
+services:
+  ros_monitor:
+    build:
+      context: .
+    network_mode: host
+    environment:
+      DISPLAY: "${DISPLAY:?Set DISPLAY to the local X11 display}"
+      QT_QPA_PLATFORM: xcb
+      QT_X11_NO_MITSHM: "1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: "${ROS_AUTOMATIC_DISCOVERY_RANGE:-SUBNET}"
+      ROS_STATIC_PEERS: "${ROS_STATIC_PEERS:-}"
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ./lidar.rviz:/opt/aibot/lidar.rviz:ro
+    stdin_open: true
+    tty: true
+    command: sleep infinity
