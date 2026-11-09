@@ -6,6 +6,7 @@ set -euo pipefail
 ROS_DISTRO_NAME="jazzy"
 ROS_PACKAGE="ros-${ROS_DISTRO_NAME}-ros-base" # no GUI tools on a headless server
 UBUNTU_REQUIRED="noble"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -84,8 +85,20 @@ bashrc_path() {
     fi
 }
 
+reload_motor_udev_rule() {
+    local action="$1"
+    command -v udevadm >/dev/null || die "udevadm is required to apply the motor board rule"
+    $SUDO udevadm control --reload-rules
+    $SUDO udevadm trigger --action="$action" --subsystem-match=tty \
+        --property-match='ID_SERIAL_SHORT=AIBOT*' --settle
+}
+
 uninstall() {
     log "Uninstalling ROS 2 ${ROS_DISTRO_NAME}"
+    $SUDO rm -f /etc/udev/rules.d/99-aibot-motor.rules
+    if command -v udevadm >/dev/null; then
+        reload_motor_udev_rule change
+    fi
     $SUDO apt-get remove -y "~nros-${ROS_DISTRO_NAME}-*" || true
     $SUDO apt-get remove -y ros2-apt-source || true
     $SUDO apt-get update
@@ -101,14 +114,45 @@ uninstall() {
     log "Uninstall complete"
 }
 
+install_motor_driver_dependencies() {
+    log "Installing AIBOT motor driver dependencies"
+    $SUDO apt-get install -y \
+        python3-serial \
+        python3-pytest \
+        "ros-${ROS_DISTRO_NAME}-geometry-msgs" \
+        "ros-${ROS_DISTRO_NAME}-nav-msgs" \
+        "ros-${ROS_DISTRO_NAME}-tf2-ros"
+}
+
+install_motor_udev_rule() {
+    local properties
+    log "Installing AIBOT motor board udev rule"
+    $SUDO install -m 0644 \
+        "${REPO_ROOT}/src/aibot_motor_driver/config/99-aibot-motor.rules" \
+        /etc/udev/rules.d/99-aibot-motor.rules
+    reload_motor_udev_rule add
+    if [[ -e /dev/linobase ]]; then
+        properties="$(udevadm info --query=property --name=/dev/linobase)" \
+            || die "Could not identify /dev/linobase"
+        grep -qx 'ID_VENDOR_ID=10c4' <<< "$properties" \
+            && grep -qx 'ID_MODEL_ID=ea60' <<< "$properties" \
+            && grep -q '^ID_SERIAL_SHORT=AIBOT' <<< "$properties" \
+            || die "/dev/linobase does not identify an AIBOT motor board; check for conflicting udev rules"
+        log "Motor board device is available at /dev/linobase"
+    else
+        printf 'WARNING: /dev/linobase not found. Check the board USB connection and serial ID; the rule will also apply when the board is connected.\n' >&2
+    fi
+}
+
 usage() {
-    echo "Usage: $0 [--uninstall]"
+    echo "Usage: $0 [--motor-udev-only|--uninstall]"
 }
 
 main() {
     case "${1:-}" in
         "") ;;
         --uninstall) check_platform; uninstall; return ;;
+        --motor-udev-only) check_platform; install_motor_udev_rule; return ;;
         -h|--help) usage; return ;;
         *) usage >&2; exit 1 ;;
     esac
@@ -124,10 +168,10 @@ main() {
         ros_installed || die "ROS 2 ${ROS_DISTRO_NAME} installation failed"
     fi
     setup_environment
+    install_motor_driver_dependencies
+    install_motor_udev_rule
 
-    # Future installation steps go here.
-
-    log "Done. Open a new shell or run: source /opt/ros/${ROS_DISTRO_NAME}/setup.bash"
+    log "Done. Build the workspace with: source /opt/ros/${ROS_DISTRO_NAME}/setup.bash && colcon build --base-paths src"
 }
 
 main "$@"
