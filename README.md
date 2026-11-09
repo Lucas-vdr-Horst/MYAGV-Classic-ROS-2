@@ -25,9 +25,9 @@ colcon build --base-paths src
 source install/setup.bash
 ```
 
-## Motor board
+## Base driver (motors, odometry, IMU)
 
-The `aibot_motor_driver` package bridges the AIBOT V34 board's rosserial
+The `aibot_base` package bridges the AIBOT V34 board's rosserial
 protocol to ROS 2. `install.sh` installs `python3-serial`, the ROS message/TF
 dependencies, and a udev rule that creates `/dev/linobase` for the board's
 `AIBOT*` USB serial device. The default rule grants access to the `dialout`
@@ -41,7 +41,7 @@ Launch the driver after building:
 ```bash
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch aibot_motor_driver motor_driver.launch.py
+ros2 launch aibot_base base.launch.py
 ```
 
 The node subscribes to standard `geometry_msgs/msg/Twist` on `/cmd_vel`, sends
@@ -50,6 +50,13 @@ the command to the board at 20 Hz, and publishes integrated board velocity as
 The board reports body velocity rather than wheel positions, so `/odom` is
 dead-reckoned and will drift. The velocity units and yaw-rate calibration have
 not yet been fully confirmed.
+
+The same node now also publishes `sensor_msgs/msg/Imu` on `/imu/data_raw`
+from board topic `raw_imu` (acceleration and angular velocity). Orientation is
+left unknown (`orientation_covariance[0] = -1`) and magnetometer values are
+not published in this package. IMU axes and gyro units are not fully verified
+yet, so treat this IMU stream as preliminary and validate signs/units before
+fusing it into localization.
 
 The default command limits are 0.25 m/s (combined planar speed) and 1.0 rad/s.
 Commands time out after 0.25 seconds and are replaced with zero; shutdown sends
@@ -64,7 +71,7 @@ verification.
 After building and sourcing the workspace, run the demo from an interactive
 terminal (including an SSH terminal):
 ```bash
-ros2 launch aibot_motor_driver motor_demo.launch.py
+ros2 launch aibot_base base_demo.launch.py
 ```
 
 The demo starts the motor driver and a keyboard teleop node. Tap **W/S** to
@@ -88,7 +95,7 @@ identity and rule (repeat for each device):
 ```bash
 udevadm info --query=property --name=/dev/ttyUSB0 \
   | grep -E 'ID_VENDOR_ID|ID_MODEL_ID|ID_SERIAL_SHORT'
-cat /etc/udev/rules.d/99-aibot-motor.rules
+cat /etc/udev/rules.d/99-aibot-base.rules
 ```
 
 The expected board is `10c4:ea60` with serial `AIBOT_V34`. To install or
@@ -109,6 +116,6 @@ motor driver exits.
 Protocol unit tests can be run with:
 ```bash
 source /opt/ros/jazzy/setup.bash
-PYTHONPATH="src/aibot_motor_driver:$PYTHONPATH" \
-  python3 -m pytest src/aibot_motor_driver/test
+PYTHONPATH="src/aibot_base:$PYTHONPATH" \
+  python3 -m pytest src/aibot_base/test
 ```

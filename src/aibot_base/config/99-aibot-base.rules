@@ -1,0 +1,1 @@
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="AIBOT*", GROUP="dialout", MODE="0660", SYMLINK+="linobase"

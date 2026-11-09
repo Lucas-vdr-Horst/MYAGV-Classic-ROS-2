@@ -95,7 +95,7 @@ reload_motor_udev_rule() {
 
 uninstall() {
     log "Uninstalling ROS 2 ${ROS_DISTRO_NAME}"
-    $SUDO rm -f /etc/udev/rules.d/99-aibot-motor.rules
+    $SUDO rm -f /etc/udev/rules.d/99-aibot-base.rules /etc/udev/rules.d/99-aibot-motor.rules
     if [[ -f /etc/netplan/60-ethernet-dhcp.yaml ]]; then
         $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
         command -v netplan >/dev/null && $SUDO netplan apply || true
@@ -118,22 +118,24 @@ uninstall() {
     log "Uninstall complete"
 }
 
-install_motor_driver_dependencies() {
-    log "Installing AIBOT motor driver dependencies"
+install_base_dependencies() {
+    log "Installing AIBOT base driver dependencies"
     $SUDO apt-get install -y \
         python3-serial \
         python3-pytest \
         "ros-${ROS_DISTRO_NAME}-geometry-msgs" \
         "ros-${ROS_DISTRO_NAME}-nav-msgs" \
+        "ros-${ROS_DISTRO_NAME}-sensor-msgs" \
         "ros-${ROS_DISTRO_NAME}-tf2-ros"
 }
 
 install_motor_udev_rule() {
     local properties
     log "Installing AIBOT motor board udev rule"
+    $SUDO rm -f /etc/udev/rules.d/99-aibot-motor.rules # old name before the rename
     $SUDO install -m 0644 \
-        "${REPO_ROOT}/src/aibot_motor_driver/config/99-aibot-motor.rules" \
-        /etc/udev/rules.d/99-aibot-motor.rules
+        "${REPO_ROOT}/src/aibot_base/config/99-aibot-base.rules" \
+        /etc/udev/rules.d/99-aibot-base.rules
     reload_motor_udev_rule add
     if [[ -e /dev/linobase ]]; then
         properties="$(udevadm info --query=property --name=/dev/linobase)" \
@@ -183,7 +185,7 @@ main() {
         ros_installed || die "ROS 2 ${ROS_DISTRO_NAME} installation failed"
     fi
     setup_environment
-    install_motor_driver_dependencies
+    install_base_dependencies
     install_motor_udev_rule
     install_ethernet_netplan
 
