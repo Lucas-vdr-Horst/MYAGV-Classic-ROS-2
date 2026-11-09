@@ -122,6 +122,11 @@ ros2 launch aibot_camera camera.launch.py
 
 It publishes 640x480 `rgb8` images on `/camera/image_raw` as
 `sensor_msgs/msg/Image` with sensor-data QoS (best effort, volatile).
+It also publishes JPEG images to `/camera/image_raw/compressed` as
+`sensor_msgs/msg/CompressedImage` for compatible image transport subscribers.
+JPEG encoding runs only while that topic has subscribers. Adjust compression
+with the `jpeg_quality` launch argument (1–100, default 80). The raw topic
+remains available to subscribers that need uncompressed images.
 The frame ID defaults to `camera_optical_frame`. The timestamp is the ROS
 clock time when a complete raw frame has been read, not the sensor exposure
 time. There is no `/camera/camera_info` or camera transform; intrinsics and

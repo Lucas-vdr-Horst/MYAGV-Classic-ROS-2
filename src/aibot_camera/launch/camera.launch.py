@@ -13,6 +13,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument("exposure", default_value="800"),
             DeclareLaunchArgument("gain", default_value="64"),
             DeclareLaunchArgument("frame_id", default_value="camera_optical_frame"),
+            DeclareLaunchArgument("jpeg_quality", default_value="80"),
             Node(
                 package="aibot_camera",
                 executable="camera_stream",
@@ -24,6 +25,9 @@ def generate_launch_description() -> LaunchDescription:
                         "exposure": ParameterValue(LaunchConfiguration("exposure"), value_type=int),
                         "gain": ParameterValue(LaunchConfiguration("gain"), value_type=int),
                         "frame_id": LaunchConfiguration("frame_id"),
+                        "jpeg_quality": ParameterValue(
+                            LaunchConfiguration("jpeg_quality"), value_type=int
+                        ),
                     }
                 ],
             ),

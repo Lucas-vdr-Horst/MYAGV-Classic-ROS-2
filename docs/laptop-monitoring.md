@@ -42,9 +42,11 @@ docker compose exec ros_monitor bash -c \
 ```
 
 The RViz configuration displays `/scan` in the `laser` frame and the camera
-image from `/camera/image_raw`. Both subscriptions use Keep Last, best-effort,
-volatile QoS. Start `ros2 launch aibot_camera camera.launch.py` on the robot
-to provide the image feed; it is not started by the laptop container.
+image from `/camera/image_raw/compressed` using JPEG image transport. Both
+subscriptions use Keep Last, best-effort, volatile QoS. Start
+`ros2 launch aibot_camera camera.launch.py` on the robot to provide the image
+feed; it is not started by the laptop container. Rebuild the container after
+updating the project to install the compressed image transport plugin.
 Software rendering is enabled, so the container does not require GPU device
 access. Close RViz to return to the shell.
 
