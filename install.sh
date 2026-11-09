@@ -68,18 +68,51 @@ install_ros() {
 
 setup_environment() {
     local line="source /opt/ros/${ROS_DISTRO_NAME}/setup.bash"
-    local bashrc="${HOME}/.bashrc"
-    # Under sudo, configure the invoking user's shell rather than root's
-    if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
-        bashrc="$(getent passwd "$SUDO_USER" | cut -d: -f6)/.bashrc"
-    fi
+    local bashrc
+    bashrc="$(bashrc_path)"
     if ! grep -qxF "$line" "$bashrc" 2>/dev/null; then
         log "Adding ROS 2 environment to ${bashrc}"
         echo "$line" >> "$bashrc"
     fi
 }
 
+bashrc_path() {
+    if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
+        echo "$(getent passwd "$SUDO_USER" | cut -d: -f6)/.bashrc"
+    else
+        echo "${HOME}/.bashrc"
+    fi
+}
+
+uninstall() {
+    log "Uninstalling ROS 2 ${ROS_DISTRO_NAME}"
+    $SUDO apt-get remove -y "~nros-${ROS_DISTRO_NAME}-*" || true
+    $SUDO apt-get remove -y ros2-apt-source || true
+    $SUDO apt-get update
+    $SUDO apt-get autoremove -y
+
+    local bashrc
+    bashrc="$(bashrc_path)"
+    if [[ -f "$bashrc" ]]; then
+        sed -i "\|^source /opt/ros/${ROS_DISTRO_NAME}/setup.bash\$|d" "$bashrc"
+    fi
+
+    # Locale settings and the universe repository are left untouched on purpose.
+    log "Uninstall complete"
+}
+
+usage() {
+    echo "Usage: $0 [--uninstall]"
+}
+
 main() {
+    case "${1:-}" in
+        "") ;;
+        --uninstall) check_platform; uninstall; return ;;
+        -h|--help) usage; return ;;
+        *) usage >&2; exit 1 ;;
+    esac
+
     check_platform
 
     if ros_installed; then
