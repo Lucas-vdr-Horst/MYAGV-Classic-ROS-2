@@ -13,7 +13,7 @@ def generate_launch_description() -> LaunchDescription:
                 PythonLaunchDescriptionSource(f"{base_share}/launch/base.launch.py")
             ),
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(f"{sensors_share}/launch/sensors.launch.py")
+                PythonLaunchDescriptionSource(f"{sensors_share}/launch/lidar.launch.py")
             ),
         ]
     )

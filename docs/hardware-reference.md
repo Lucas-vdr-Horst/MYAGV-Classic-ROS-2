@@ -137,11 +137,18 @@ On the previous Ubuntu 18.04 / ROS Melodic image, the legacy camera path
 captured 640x480 I420 at 30 fps through `/dev/video0`. That behavior does not
 establish that the same stack will work on Ubuntu 24.04.
 
-On the current Ubuntu 24.04 / ROS 2 Jazzy setup, `camera_ros` detects the
-camera but its libcamera worker crashed before publishing frames in testing.
-`v4l2_camera` published frames whose sampled pixels were all zero. The current
-camera demo is therefore experimental and unusable pending further diagnosis.
-Camera intrinsics and mounting orientation/position are unknown.
+On the current Ubuntu 24.04 / ROS 2 Jazzy setup, the detected sensor is an
+OV5647 on the Unicam media device. `camera_ros` detected the camera but its
+libcamera worker crashed before publishing frames; `v4l2_camera` published
+frames whose sampled pixels were all zero. The Ubuntu libcamera 0.2 `cam`
+utility also crashed in `prepareIsp()` during a capture test.
+
+Direct 640x480 unpacked 10-bit Bayer capture from Unicam produced images on
+the tested robot, including a ROS image stream measured at approximately
+29 frames per second in one local test. The still and stream use manual
+exposure and basic software processing instead of the ISP; image colour and
+timestamps are not calibrated. Camera intrinsics and mounting
+orientation/position are unknown.
 
 ## Historical software context
 
@@ -164,7 +171,7 @@ hardware and is not the protocol used by this board.
 - Verify IMU axes and gyro units. Orientation is not supplied and magnetometer
   readings have not proved useful.
 - Identify the exact lidar model and measure its mount and scan orientation.
-- Resolve camera capture on the current OS and calibrate its intrinsics.
+- Resolve ISP capture on the current OS and calibrate the camera intrinsics.
 - Measure sensor mounting offsets and orientations; add appropriate static
   transforms and robot description only after measurement.
 - If `robot_localization` is introduced, decide how TF ownership changes; the

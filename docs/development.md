@@ -9,12 +9,20 @@ This is a ROS 2 Jazzy `colcon` workspace. For end-user setup, see
 ```text
 src/
   aibot_base/                 Motor-board protocol, ROS driver, keyboard demo
-  aibot_demos/                Lidar, camera, and combined launch files
+  aibot_camera/               OV5647 still capture, image stream, camera launch
+  aibot_demos/                Lidar and combined launches
   ydlidar_ros2_driver/        Pinned upstream checkout, installed by install.sh
 command_center/               Laptop-side Docker/RViz configuration
 config/                       Installer-level device/network configuration
 install.sh                    Platform, dependency, source, and udev setup
 ```
+
+`aibot_base` owns the motor-board protocol, base driver, teleoperation and
+base launch files. `aibot_camera` owns sensor configuration, raw image
+processing, PNG capture, the ROS image publisher and camera launch.
+`aibot_demos` composes the base and upstream YDLIDAR launches. Camera streaming
+is started separately and is not included in the combined launches.
+`ydlidar_ros2_driver` is the upstream ROS driver for the lidar.
 
 The upstream YDLIDAR driver is checked out at a pinned commit by
 `install.sh`. It may be ignored by Git and need not be present in a fresh clone
@@ -30,10 +38,10 @@ colcon build --base-paths src
 source install/setup.bash
 ```
 
-Run the `aibot_base` package tests with colcon:
+Run the local package tests with colcon:
 
 ```bash
-colcon test --base-paths src --packages-select aibot_base
+colcon test --base-paths src --packages-select aibot_base aibot_camera
 colcon test-result --verbose
 ```
 
@@ -43,19 +51,23 @@ Or run the Python tests directly:
 source /opt/ros/jazzy/setup.bash
 PYTHONPATH="src/aibot_base:$PYTHONPATH" \
   python3 -m pytest src/aibot_base/test
+PYTHONPATH="src/aibot_camera:$PYTHONPATH" \
+  python3 -m pytest src/aibot_camera/test
 ```
 
-These tests cover protocol handling and driver/teleop logic. They do not
-replace hardware tests for motor direction, stop behavior, odometry, sensor
-calibration, or camera capture.
+These tests cover protocol handling, driver/teleop logic, and camera processing
+and stream handling. They do not replace hardware tests for motor direction,
+stop behavior, odometry, sensor calibration, or camera capture.
 
 ## Package conventions
 
 - Keep hardware-specific code in the appropriate ROS package under `src/`.
 - `aibot_base` is an `ament_python` package and is a useful local pattern for
   package metadata, launch installation, udev rules, entry points, and tests.
-- `aibot_demos` should remain a launch/demo package; it uses standard camera
-  and upstream YDLIDAR nodes rather than reimplementing device drivers.
+- `aibot_camera` implements experimental raw-sensor still capture and
+  streaming rather than an ISP-based camera driver.
+- `aibot_demos` composes existing nodes; camera implementation belongs in
+  `aibot_camera`.
 - Track OS and ROS dependencies in `package.xml` and in `install.sh` where the
   installer installs system dependencies.
 - Keep launch parameters and user-facing behavior documented in

@@ -31,7 +31,8 @@ before launching anything that can move the robot.
 
 ## Project status
 
-Motor control has been exercised on the robot. Odometry, IMU calibration,
-sensor mounting transforms, lidar model identification, and camera operation
-remain incomplete or unverified. Read the operation and hardware guides before
-using sensor data for autonomy.
+Motor control and experimental camera capture and streaming have been exercised
+on the robot. Camera image quality and timing, odometry, IMU calibration,
+sensor mounting transforms, and lidar model identification remain incomplete or
+unverified. Read the operation and hardware guides before using sensor data for
+autonomy.

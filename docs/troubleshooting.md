@@ -99,13 +99,18 @@ after its configured command timeout and sends zero commands on shutdown.
 Direction, speed units, and calibration are not fully verified; consult the
 [hardware reference](hardware-reference.md#motor-observations).
 
-## Camera detects but does not publish usable images
+## Camera capture fails or the picture is too dark
 
-This is a known limitation on the tested robot: `camera_ros` detected the
-camera but its libcamera worker crashed before publishing images, and sampled
-`v4l2_camera` frames were all zero. The camera demo should be treated as
-experimental; this is not currently resolved by changing a launch argument.
-Camera calibration is also incomplete.
+Check the Unicam media device and OV5647 entity with the commands in
+[camera operation](robot-operation.md#camera), and confirm the account has
+permission to access their media, sensor and video devices. Stop other camera
+processes before capturing or streaming. `--exposure` and `--gain` for stills
+or `exposure:=...` and `gain:=...` for the camera launch control brightness;
+the simple raw processing does not provide automatic exposure or white balance.
+The previous `camera_ros` stream crashed in its libcamera worker and direct
+`v4l2_camera` frames were all zero; the current capture and stream do not use
+either path. For a subscriber that receives no images, check that it uses
+best-effort sensor-data QoS.
 
 ## Laptop cannot discover robot topics
 

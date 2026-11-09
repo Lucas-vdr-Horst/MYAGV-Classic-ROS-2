@@ -9,6 +9,8 @@ The installer targets Ubuntu Server 24.04 LTS (Noble) on `arm64` (Raspberry Pi
 4) or `amd64`, with ROS 2 Jazzy. It installs ROS 2, base and sensor
 dependencies, the YDLIDAR SDK and driver source at pinned revisions, device
 rules, and Ethernet DHCP configuration when Netplan is available.
+Camera dependencies include V4L2 utilities and Python image-processing
+packages for still capture and streaming.
 
 The normal install runs `apt-get upgrade`. Review that behavior before using it
 on an existing system. The installer does not install a graphical desktop on

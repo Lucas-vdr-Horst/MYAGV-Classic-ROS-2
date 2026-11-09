@@ -159,14 +159,17 @@ install_base_dependencies() {
 }
 
 install_sensor_dependencies() {
-    log "Installing ROS 2 camera and YDLIDAR build dependencies"
+    log "Installing camera capture and YDLIDAR dependencies"
     $SUDO apt-get install -y \
         build-essential \
         cmake \
         git \
         libudev-dev \
         pkg-config \
-        "ros-${ROS_DISTRO_NAME}-camera-ros" \
+        python3-numpy \
+        python3-opencv \
+        python3-pil \
+        v4l-utils \
         "ros-${ROS_DISTRO_NAME}-std-srvs" \
         "ros-${ROS_DISTRO_NAME}-visualization-msgs"
 }

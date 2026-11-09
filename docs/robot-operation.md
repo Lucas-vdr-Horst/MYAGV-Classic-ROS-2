@@ -27,7 +27,7 @@ source install/setup.bash
 ```
 
 Use the motor and sensor launches in separate terminals as needed. The
-`robot.launch.py` convenience launch starts the base and both sensor demos;
+`robot.launch.py` convenience launch starts the base and lidar;
 it does not itself command motion.
 
 ## Base driver
@@ -114,34 +114,65 @@ for mapping or navigation.
 
 ## Camera
 
-The camera launch accepts a camera index/name and requested dimensions:
+After building and sourcing the workspace, start the OV5647 camera stream:
 
 ```bash
-ros2 launch aibot_demos camera.launch.py camera:=0 width:=640 height:=480
+ros2 launch aibot_camera camera.launch.py
 ```
 
-It uses `camera_ros` and exposes `/image_raw` and `/camera_info`. On the tested
-robot, `camera_ros` detected the camera but its libcamera worker crashed before
-publishing images; `v4l2_camera` published all-zero sampled images. Therefore
-the camera demo is experimental and not currently usable. Camera intrinsics
-and mounting transforms are not calibrated.
+It publishes 640x480 `rgb8` images on `/camera/image_raw` as
+`sensor_msgs/msg/Image` with sensor-data QoS (best effort, volatile).
+The frame ID defaults to `camera_optical_frame`. The timestamp is the ROS
+clock time when a complete raw frame has been read, not the sensor exposure
+time. There is no `/camera/camera_info` or camera transform; intrinsics and
+mounting transforms are not calibrated.
+
+Check the stream in another sourced shell:
+
+```bash
+ros2 topic info /camera/image_raw
+ros2 topic hz /camera/image_raw
+```
+
+The stream rate depends on capture and processing load; it is not fixed.
+Consumers must use a compatible best-effort QoS profile. The stream and still
+capture require exclusive camera access, so stop the stream before taking a
+still. To capture one PNG:
+
+```bash
+ros2 run aibot_camera capture_photo photo.png
+```
+
+The output must not already exist. The command captures raw Bayer data directly
+from the sensor, applies simple brightness scaling and demosaicing, and saves
+the image as PNG. It does not use automatic exposure, white balance, or the
+Raspberry Pi ISP, so colours and low-light quality may be imperfect. Adjust
+the sensor controls with, for example, `--exposure 800 --gain 64`; use
+`--help` for all options. Exposure and gain values are sensor controls, not
+physical units. The driver may clamp requested values to its current limits.
+Check the actual settings with `v4l2-ctl -d /dev/v4l-subdevN --list-ctrls`
+after capture configuration. For streaming, set launch arguments, for example
+`ros2 launch aibot_camera camera.launch.py exposure:=400 gain:=64`.
+
+The default media device `/dev/media4` and entity `ov5647 10-0036` match the
+tested robot but can differ after a reboot or on another system. Use
+`v4l2-ctl --list-devices` to find the `unicam` media device and
+`media-ctl -d /dev/mediaN -p` to find the OV5647 entity, then pass `--media`
+and `--sensor` as needed for still capture, or `media:=...` and `sensor:=...`
+for the launch. The capture account needs access to the media, sensor and
+video devices (normally via the `video` group). This is specific to the
+OV5647/Unicam path.
 
 ## Combined launches
 
-`sensors.launch.py` starts the lidar and camera demos:
-
-```bash
-ros2 launch aibot_demos sensors.launch.py
-```
-
-`robot.launch.py` includes the base driver and both sensor demos:
+`robot.launch.py` includes the base driver and lidar demo:
 
 ```bash
 ros2 launch aibot_demos robot.launch.py
 ```
 
 The combined launch does not issue movement commands, but includes the motor
-driver and the experimental camera node. For initial bring-up, launch
+driver. Camera streaming is started separately. For initial bring-up, launch
 components individually so failures are easier to isolate.
 
 ## Known limitations
@@ -155,7 +186,8 @@ components individually so failures are easier to isolate.
   approximately 180-degree relationship between the robot front and `laser`
   +X is preliminary, not a transform.
 - No sensor-to-base static transforms or URDF are currently provided.
-- The tested camera driver path does not produce a usable image stream.
+- The camera stream uses experimental manual exposure and basic software
+  image processing; its colour and timing are not calibrated.
 
 More background and explicit verification status are in the
 [hardware reference](hardware-reference.md).
