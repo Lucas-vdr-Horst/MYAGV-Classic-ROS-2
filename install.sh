@@ -96,6 +96,10 @@ reload_motor_udev_rule() {
 uninstall() {
     log "Uninstalling ROS 2 ${ROS_DISTRO_NAME}"
     $SUDO rm -f /etc/udev/rules.d/99-aibot-motor.rules
+    if [[ -f /etc/netplan/60-ethernet-dhcp.yaml ]]; then
+        $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
+        command -v netplan >/dev/null && $SUDO netplan apply || true
+    fi
     if command -v udevadm >/dev/null; then
         reload_motor_udev_rule change
     fi
@@ -144,6 +148,17 @@ install_motor_udev_rule() {
     fi
 }
 
+install_ethernet_netplan() {
+    command -v netplan >/dev/null || { printf 'WARNING: netplan not found, skipping Ethernet setup\n' >&2; return; }
+    log "Enabling DHCP on the Ethernet port via Netplan"
+    $SUDO install -m 0600 "${REPO_ROOT}/config/60-ethernet-dhcp.yaml" /etc/netplan/60-ethernet-dhcp.yaml
+    if ! $SUDO netplan generate; then
+        $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
+        die "Netplan rejected the Ethernet configuration"
+    fi
+    $SUDO netplan apply
+}
+
 usage() {
     echo "Usage: $0 [--motor-udev-only|--uninstall]"
 }
@@ -170,6 +185,7 @@ main() {
     setup_environment
     install_motor_driver_dependencies
     install_motor_udev_rule
+    install_ethernet_netplan
 
     log "Done. Build the workspace with: source /opt/ros/${ROS_DISTRO_NAME}/setup.bash && colcon build --base-paths src"
 }
