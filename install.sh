@@ -48,15 +48,15 @@ enable_repositories() {
     $SUDO add-apt-repository -y universe
 
     local version codename deb
-    version="$(curl -fsSL https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest \
+    version="$(curl -fsSL --retry 5 --retry-delay 3 https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest \
         | grep -F '"tag_name"' | awk -F'"' '{print $4}')"
     [[ -n "$version" ]] || die "Could not determine latest ros-apt-source version"
     codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-${VERSION_CODENAME}}")"
     deb="$(mktemp --suffix=.deb)"
-    trap 'rm -f "$deb"' RETURN
-    curl -fL -o "$deb" \
+    curl -fL --retry 5 --retry-delay 3 -o "$deb" \
         "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${version}/ros2-apt-source_${version}.${codename}_all.deb"
     $SUDO dpkg -i "$deb"
+    rm -f "$deb"
 }
 
 install_ros() {
