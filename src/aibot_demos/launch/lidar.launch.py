@@ -1,10 +1,18 @@
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                "inverted",
+                default_value="true",
+                description="Reverse scan angle direction",
+            ),
             Node(
                 package="ydlidar_ros2_driver",
                 executable="ydlidar_ros2_driver_node",
@@ -23,11 +31,13 @@ def generate_launch_description() -> LaunchDescription:
                         "intensity_bit": 0,
                         "sample_rate": 3,
                         "abnormal_check_count": 4,
-                        "fixed_resolution": True,
+                        "fixed_resolution": False,
                         "reversion": False,
-                        "inverted": False,
+                        "inverted": ParameterValue(
+                            LaunchConfiguration("inverted"), value_type=bool
+                        ),
                         "auto_reconnect": True,
-                        "support_motor_dtr": False,
+                        "support_motor_dtr": True,
                         "angle_max": 180.0,
                         "angle_min": -180.0,
                         "range_max": 12.0,

@@ -143,6 +143,43 @@ launch file carries over the verified 115200 baud, single-channel mode, and
 identified, so its model type, sample rate, scan direction, and frequency
 still need confirmation on the robot before relying on the scan.
 
+On the current robot `support_motor_dtr: true` selects the motor-control
+polarity that keeps the lidar spinning during scans. With this setting the
+driver published valid 360-degree scans at about 11.6 Hz in a hardware test,
+compared with about 2 Hz when it was false. Fixed resolution is disabled:
+the SDK fixes the scan size before the motor has settled and otherwise drops
+points and repeatedly warns when subsequent scans contain more points.
+The `frequency: 8.0` setting is a request, not proof of the actual speed.
+Check the lidar's model, motor wiring and power before changing motor-control
+settings; a loose GPIO power connection previously caused a Pi reboot.
+
+The scan's left-right direction was checked against physical objects with
+`inverted:=true`, which is the launch default. The YDLIDAR setting reverses
+scan angles at the source and affects every subscriber, including SLAM. RViz
+displays those angles; rotating the view changes only the presentation. To
+compare the previous setting, stop the existing lidar launch and run:
+```bash
+ros2 launch aibot_demos lidar.launch.py inverted:=false
+```
+The robot's front was observed opposite the `laser` frame's +X axis (red in
+RViz), consistent with an approximately 180-degree yaw offset. This observation
+is preliminary, not a published transform: the mounting position, orientation
+and axes still need measurement before adding `base_link` to `laser` TF or
+using the scan for mapping and navigation.
+
+The upstream SDK may log `Fail to get baseplate device information!` during
+single-channel startup because device information is not available at that
+point. Scans can still work, but the model remains unconfirmed. In this mode
+the SDK reports a default "health status good" rather than reading a hardware
+health response, so that message is not a hardware diagnostic.
+
+The driver publishes `/scan` with best-effort QoS. A subscriber requesting
+reliable QoS cannot receive it and triggers an incompatible QoS warning in the
+driver. Check active endpoints with `ros2 topic info -v /scan`; use best effort
+in RViz or with the `ros2 topic echo --qos-reliability best_effort` command
+below. A transient warning may have come from a subscriber that has since
+disconnected or changed its QoS.
+
 The camera node publishes `/image_raw` and `/camera_info`. By default it
 requests 640×480 from the first detected camera; select a device or another
 resolution with launch arguments, for example:
