@@ -13,7 +13,7 @@ services:
       ROS_STATIC_PEERS: "${ROS_STATIC_PEERS:-}"
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
-      - ./lidar.rviz:/opt/aibot/lidar.rviz:ro
+      - ./monitoring.rviz:/opt/aibot/monitoring.rviz:ro
     stdin_open: true
     tty: true
     command: sleep infinity

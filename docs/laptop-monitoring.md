@@ -38,12 +38,15 @@ export ROS_DOMAIN_ID=0
 xhost +si:localuser:root
 docker compose up -d --build
 docker compose exec ros_monitor bash -c \
-  'source /opt/ros/jazzy/setup.bash && exec rviz2 -d /opt/aibot/lidar.rviz'
+  'source /opt/ros/jazzy/setup.bash && exec rviz2 -d /opt/aibot/monitoring.rviz'
 ```
 
-The RViz configuration displays `/scan` in the `laser` frame using best-effort
-QoS. Software rendering is enabled, so the container does not require GPU
-device access. Close RViz to return to the shell.
+The RViz configuration displays `/scan` in the `laser` frame and the camera
+image from `/camera/image_raw`. Both subscriptions use Keep Last, best-effort,
+volatile QoS. Start `ros2 launch aibot_camera camera.launch.py` on the robot
+to provide the image feed; it is not started by the laptop container.
+Software rendering is enabled, so the container does not require GPU device
+access. Close RViz to return to the shell.
 
 Inspect topics or a scan from another laptop terminal:
 
