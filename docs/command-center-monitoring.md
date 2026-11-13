@@ -26,6 +26,14 @@ source install/setup.bash
 ros2 launch aibot_demos lidar.launch.py
 ```
 
+In a second sourced robot terminal, publish the model and its fixed transforms:
+
+```bash
+ros2 launch aras description.launch.py
+```
+
+The SLAM launch already starts this publisher; do not run both together.
+
 ## Start RViz on the command_center
 
 Clone the repository on the command_center and run these commands from the graphical
@@ -49,6 +57,11 @@ feed; it is not started by the command_center container. Rebuild the container a
 updating the project to install the compressed image transport plugin.
 Software rendering is enabled, so the container does not require GPU device
 access. Close RViz to return to the shell.
+
+Both RViz views display the robot from `/robot_description` using simple URDF
+shapes, including the body, wheels, and lidar. No mesh or robot workspace is
+needed on the command_center. The model uses approximate visual geometry and
+the wheels are fixed; it does not show wheel rotation.
 
 Inspect topics or a scan from another command_center terminal:
 

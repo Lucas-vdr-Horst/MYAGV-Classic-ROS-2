@@ -7,7 +7,7 @@ import rclpy
 from sensor_msgs.msg import Imu
 
 from aibot_base.base_driver import BaseDriver
-from aibot_base.protocol import FrameDecoder
+from aibot_base.protocol import encode_frame, FrameDecoder, TIME_TOPIC
 
 
 class FakeSerial:
@@ -79,6 +79,33 @@ def test_stale_command_is_replaced_with_zero(driver):
 
     sent = FrameDecoder().feed(driver._serial.writes[-1])
     assert struct.unpack("<6d", sent[0][1]) == (0.0,) * 6
+
+
+def test_board_time_request_receives_ros_time(driver, monkeypatch):
+    request = encode_frame(TIME_TOPIC, struct.pack("<II", 0, 0))
+    driver._serial.in_waiting = len(request)
+    monkeypatch.setattr(driver._serial, "read", lambda _size: request)
+    before = driver.get_clock().now().nanoseconds
+
+    driver._on_timer()
+
+    after = driver.get_clock().now().nanoseconds
+    sent = FrameDecoder().feed(driver._serial.writes[-1])
+    assert len(sent) == 1
+    assert sent[0][0] == TIME_TOPIC
+    seconds, nanoseconds = struct.unpack("<II", sent[0][1])
+    assert 0 <= nanoseconds < 1_000_000_000
+    assert before <= seconds * 1_000_000_000 + nanoseconds <= after
+
+
+def test_invalid_time_request_does_not_send_time_response(driver, monkeypatch):
+    request = encode_frame(TIME_TOPIC, b"\x00")
+    driver._serial.in_waiting = len(request)
+    monkeypatch.setattr(driver._serial, "read", lambda _size: request)
+
+    driver._on_timer()
+
+    assert FrameDecoder().feed(driver._serial.writes[-1])[0][0] != TIME_TOPIC
 
 
 def test_board_velocity_is_integrated_into_planar_odometry(driver, monkeypatch):

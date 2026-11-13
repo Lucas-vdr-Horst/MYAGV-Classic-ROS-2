@@ -1,6 +1,7 @@
 """ROS 2 base driver (motors, odometry, IMU) for the AIBOT V34 board."""
 
 import math
+import struct
 import time
 
 import rclpy
@@ -14,10 +15,12 @@ import serial
 from .protocol import (
     decode_raw_imu,
     decode_raw_vel,
+    encode_frame,
     encode_twist,
     FrameDecoder,
     RAW_IMU_TOPIC,
     RAW_VEL_TOPIC,
+    TIME_TOPIC,
 )
 
 
@@ -165,7 +168,19 @@ class BaseDriver(Node):
             if self._serial.in_waiting:
                 incoming = self._serial.read(self._serial.in_waiting)
                 for topic_id, payload in self._decoder.feed(incoming):
-                    if topic_id == RAW_VEL_TOPIC:
+                    if topic_id == TIME_TOPIC:
+                        if len(payload) != 8:
+                            self.get_logger().warning(
+                                f"Ignoring time sync request with {len(payload)} bytes; expected 8"
+                            )
+                            continue
+                        stamp = self.get_clock().now().to_msg()
+                        self._serial.write(
+                            encode_frame(
+                                TIME_TOPIC, struct.pack("<II", stamp.sec, stamp.nanosec)
+                            )
+                        )
+                    elif topic_id == RAW_VEL_TOPIC:
                         self._publish_odometry(payload)
                     elif topic_id == RAW_IMU_TOPIC:
                         self._publish_imu_data(payload)

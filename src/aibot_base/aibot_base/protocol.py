@@ -4,6 +4,7 @@ import struct
 
 
 SYNC = b"\xff\xfe"
+TIME_TOPIC = 10
 CMD_VEL_TOPIC = 101
 RAW_VEL_TOPIC = 125
 RAW_IMU_TOPIC = 126
