@@ -83,16 +83,36 @@ class KeyboardTeleop(Node):
         try:
             readable, _, _ = select.select([self._tty_fd], [], [], 0)
             if readable:
-                key = os.read(self._tty_fd, 1).decode("utf-8", errors="ignore").lower()
-                if key == "q":
+                data = os.read(self._tty_fd, 4096)
+                if not data:
+                    self.get_logger().error("Keyboard input closed; stopping")
+                    self._command = (0.0, 0.0, 0.0)
+                    self._publish_command()
+                    self.done = True
+                    return
+                keys = data.decode("utf-8", errors="ignore").lower()
+                if "q" in keys:
                     self._command = (0.0, 0.0, 0.0)
                     self._publish_command()
                     self.done = True
                     return
 
-                command = command_for_key(
-                    key, self._linear_speed, self._angular_speed
+                if len(data) == 4096:
+                    termios.tcflush(self._tty_fd, termios.TCIFLUSH)
+                    self.get_logger().warning(
+                        "Keyboard input backlog exceeded the limit; stopping"
+                    )
+                    keys = " "
+
+                key = " " if " " in keys else next(
+                    (
+                        key for key in reversed(keys)
+                        if command_for_key(key, self._linear_speed, self._angular_speed)
+                        is not None
+                    ),
+                    "",
                 )
+                command = command_for_key(key, self._linear_speed, self._angular_speed)
                 if command is not None:
                     self._command = command
                     self._command_expires_at = (

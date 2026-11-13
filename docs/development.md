@@ -14,6 +14,7 @@ src/
   aras/                       Project-specific robot model and SLAM launch
   ydlidar_ros2_driver/        Pinned upstream checkout, installed by install.sh
 command_center/               Command-center Docker/RViz configuration
+aibot_backup/                 Historical ROS 1 files, ignored by colcon
 config/                       Installer-level device/network configuration
 install.sh                    Platform, dependency, source, and udev setup
 ```
@@ -33,7 +34,9 @@ until the installer runs.
 
 ## Build and test
 
-Build from the repository root:
+Build from the repository root in a fresh shell that has not sourced this
+workspace's `install/setup.bash`. Source the workspace only after the build;
+otherwise colcon can warn that packages override themselves.
 
 ```bash
 source /opt/ros/jazzy/setup.bash

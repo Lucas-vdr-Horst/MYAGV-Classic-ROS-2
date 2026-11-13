@@ -30,7 +30,8 @@ the robot; RViz is intended to run on the command_center.
    ./install.sh
    ```
 
-4. Build and source the ROS 2 workspace:
+4. Build and source the ROS 2 workspace in a fresh shell that has not sourced
+   this workspace's `install/setup.bash`:
 
    ```bash
    source /opt/ros/jazzy/setup.bash
