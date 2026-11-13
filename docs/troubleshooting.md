@@ -112,7 +112,7 @@ The previous `camera_ros` stream crashed in its libcamera worker and direct
 either path. For a subscriber that receives no images, check that it uses
 best-effort sensor-data QoS.
 
-## Laptop cannot discover robot topics
+## command_center cannot discover robot topics
 
 Check all of the following:
 
@@ -131,5 +131,5 @@ Restart `ros2 daemon` after changing local ROS environment settings:
 ros2 daemon stop
 ```
 
-See [laptop monitoring](laptop-monitoring.md#ros-2-network-settings) and the
+See [command_center monitoring](command-center-monitoring.md#ros-2-network-settings) and the
 [ROS 2 discovery guide](https://docs.ros.org/en/jazzy/Tutorials/Advanced/Improved-Dynamic-Discovery.html).

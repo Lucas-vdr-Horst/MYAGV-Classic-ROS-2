@@ -11,8 +11,9 @@ src/
   aibot_base/                 Motor-board protocol, ROS driver, keyboard demo
   aibot_camera/               OV5647 still capture, image stream, camera launch
   aibot_demos/                Lidar and combined launches
+  aras/                       Project-specific robot model and SLAM launch
   ydlidar_ros2_driver/        Pinned upstream checkout, installed by install.sh
-command_center/               Laptop-side Docker/RViz configuration
+command_center/               Command-center Docker/RViz configuration
 config/                       Installer-level device/network configuration
 install.sh                    Platform, dependency, source, and udev setup
 ```
@@ -22,6 +23,8 @@ base launch files. `aibot_camera` owns sensor configuration, raw image
 processing, PNG capture, the ROS image publisher and camera launch.
 `aibot_demos` composes the base and upstream YDLIDAR launches. Camera streaming
 is started separately and is not included in the combined launches.
+`aras` builds on these reusable packages and contains the supplied robot model
+and SLAM launch.
 `ydlidar_ros2_driver` is the upstream ROS driver for the lidar.
 
 The upstream YDLIDAR driver is checked out at a pinned commit by
@@ -41,7 +44,7 @@ source install/setup.bash
 Run the local package tests with colcon:
 
 ```bash
-colcon test --base-paths src --packages-select aibot_base aibot_camera
+colcon test --base-paths src --packages-select aibot_base aibot_camera aras
 colcon test-result --verbose
 ```
 
@@ -55,9 +58,28 @@ PYTHONPATH="src/aibot_camera:$PYTHONPATH" \
   python3 -m pytest src/aibot_camera/test
 ```
 
-These tests cover protocol handling, driver/teleop logic, and camera processing
-and stream handling. They do not replace hardware tests for motor direction,
-stop behavior, odometry, sensor calibration, or camera capture.
+These tests cover protocol handling, driver/teleop logic, camera processing
+and stream handling, and robot description configuration. They do not replace
+hardware tests for motor direction, stop behavior, odometry, sensor
+calibration, mapping, or camera capture.
+
+### Synthetic SLAM smoke test
+
+After building and sourcing the workspace, the optional
+`src/aras/test/slam_smoke.py` script launches SLAM with `start_robot:=false`,
+publishes synthetic `/scan` and odometry TF, checks `/map` and TF, and saves a
+test map. It does not open the robot's serial devices or publish `/cmd_vel`.
+Run it on a ROS domain that no other process is using, restricted to localhost:
+
+```bash
+ROS_DOMAIN_ID=211 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
+  python3 src/aras/test/slam_smoke.py
+```
+
+Change `211` if that domain is in use. The script writes
+`slam-integration.log`, `synthetic_map.yaml`, and `synthetic_map.pgm` in
+`src/aras/test/`; these are test output, not a real map. ROS also writes its
+normal launch logs under `~/.ros/log`.
 
 ## Package conventions
 
@@ -73,8 +95,8 @@ stop behavior, odometry, sensor calibration, or camera capture.
 - Keep launch parameters and user-facing behavior documented in
   [robot operation](robot-operation.md), and record hardware evidence and
   unresolved assumptions in the [hardware reference](hardware-reference.md).
-- Do not add a TF based on an estimated sensor mount. Measure the mount and
-  document frame conventions before publishing it.
+- The `aras` model publishes the supplied, unverified sensor transforms for
+  experimental mapping. Measure and validate them before relying on them.
 
 ## Hardware validation
 

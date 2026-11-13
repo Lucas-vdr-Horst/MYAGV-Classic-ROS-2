@@ -10,11 +10,12 @@ The installer targets Ubuntu Server 24.04 LTS (Noble) on `arm64` (Raspberry Pi
 dependencies, the YDLIDAR SDK and driver source at pinned revisions, device
 rules, and Ethernet DHCP configuration when Netplan is available.
 Camera dependencies include V4L2 utilities and Python image-processing
-packages for still capture and streaming.
+packages for still capture and streaming. It also installs SLAM Toolbox,
+the robot description tools, and Nav2's map saver for the `aras` package.
 
 The normal install runs `apt-get upgrade`. Review that behavior before using it
 on an existing system. The installer does not install a graphical desktop on
-the robot; RViz is intended to run on a laptop.
+the robot; RViz is intended to run on the command_center.
 
 ## Prepare and install
 
@@ -97,8 +98,8 @@ remove the upstream driver checkout or workspace build files. Review
 `install.sh` before using this option on a machine that has other ROS 2
 software.
 
-## Laptop setup
+## command_center setup
 
-The laptop does not need the robot workspace built. Install Docker Engine,
+The command_center does not need the robot workspace built. Install Docker Engine,
 Docker Compose, and an X11/XWayland session, then follow
-[laptop monitoring](laptop-monitoring.md).
+[command_center monitoring](command-center-monitoring.md).

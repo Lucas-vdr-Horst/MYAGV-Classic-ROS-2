@@ -172,7 +172,7 @@ hardware and is not the protocol used by this board.
   readings have not proved useful.
 - Identify the exact lidar model and measure its mount and scan orientation.
 - Resolve ISP capture on the current OS and calibrate the camera intrinsics.
-- Measure sensor mounting offsets and orientations; add appropriate static
-  transforms and robot description only after measurement.
+- Measure sensor mounting offsets and orientations; validate and correct the
+  supplied robot model's experimental static transforms against the hardware.
 - If `robot_localization` is introduced, decide how TF ownership changes; the
   current base driver publishes   `odom` -> `base_link` by default.

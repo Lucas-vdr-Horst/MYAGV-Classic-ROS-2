@@ -108,9 +108,48 @@ when the scan size changes during motor spin-up. Read the
 on scan geometry.
 
 The scan direction setting changes the published data and affects every
-subscriber; rotating the RViz view only changes the display. No `base_link` ->
-`laser` transform is published. Measure the sensor mount before using `/scan`
-for mapping or navigation.
+subscriber; rotating the RViz view only changes the display. This lidar launch
+alone does not publish a `base_link` -> `laser` transform. The experimental
+SLAM launch below publishes the supplied model's unverified transform.
+
+## Experimental SLAM
+
+The `aras` package combines the base and lidar with the supplied robot model
+and SLAM Toolbox's asynchronous mapping launch:
+
+```bash
+ros2 launch aras slam.launch.py
+```
+
+This opens both serial devices and accepts `/cmd_vel`, but does not command
+motion. Do not start it alongside another base or lidar driver. If those
+drivers are already running, use `start_robot:=false` instead. Do not run
+another robot-state publisher or SLAM node for the same frames.
+
+The base publishes `odom` -> `base_link`; the model supplies fixed links
+including `base_link` -> `base_footprint` -> `laser`; SLAM Toolbox uses
+`base_footprint` and publishes `map` -> `odom` and `/map`. The model's lidar
+offset and rotation are **unverified**; verify the mount, scan direction and
+odometry before trusting a map or using it for navigation. The supplied model
+places the laser at `(0.0493, 0, 0.115)` metres and `(0, 0, 3.14)` radians
+relative to `base_footprint`. Override these values with measured values:
+
+```bash
+ros2 launch aras slam.launch.py laser_xyz:="0.0493 0 0.115" laser_rpy:="0 0 3.14"
+```
+
+Use the [command_center SLAM view](command-center-monitoring.md#view-a-slam-map)
+to display `/map` and `/scan`. After checking movement and stopping behavior as
+described above, move slowly around the area and observe the map. In another
+sourced terminal, save it:
+
+```bash
+ros2 run nav2_map_server map_saver_cli -f ~/myagv_map
+```
+
+This writes occupancy-map files, not a SLAM Toolbox pose graph for resuming
+mapping. SLAM Toolbox's upstream asynchronous mapping parameters are used by
+default; supply `slam_params_file:=/absolute/path/to/params.yaml` to tune them.
 
 ## Camera
 
@@ -129,8 +168,8 @@ with the `jpeg_quality` launch argument (1–100, default 80). The raw topic
 remains available to subscribers that need uncompressed images.
 The frame ID defaults to `camera_optical_frame`. The timestamp is the ROS
 clock time when a complete raw frame has been read, not the sensor exposure
-time. There is no `/camera/camera_info` or camera transform; intrinsics and
-mounting transforms are not calibrated.
+time. There is no `/camera/camera_info` or calibrated transform for the
+`camera_optical_frame`; intrinsics and mounting transforms are not calibrated.
 
 Check the stream in another sourced shell:
 
@@ -190,7 +229,8 @@ components individually so failures are easier to isolate.
 - The lidar model and mounting geometry are not confirmed. The observed
   approximately 180-degree relationship between the robot front and `laser`
   +X is preliminary, not a transform.
-- No sensor-to-base static transforms or URDF are currently provided.
+- The `aras` robot model publishes sensor transforms, but their mounting
+  geometry has not been measured or validated for this robot.
 - The camera stream uses experimental manual exposure and basic software
   image processing; its colour and timing are not calibrated.
 

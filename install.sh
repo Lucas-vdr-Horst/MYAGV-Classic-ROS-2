@@ -174,6 +174,15 @@ install_sensor_dependencies() {
         "ros-${ROS_DISTRO_NAME}-visualization-msgs"
 }
 
+install_aras_dependencies() {
+    log "Installing ARAS mapping dependencies"
+    $SUDO apt-get install -y \
+        "ros-${ROS_DISTRO_NAME}-nav2-map-server" \
+        "ros-${ROS_DISTRO_NAME}-robot-state-publisher" \
+        "ros-${ROS_DISTRO_NAME}-slam-toolbox" \
+        "ros-${ROS_DISTRO_NAME}-xacro"
+}
+
 checkout_pinned_repository() {
     local url="$1"
     local commit="$2"
@@ -305,6 +314,7 @@ main() {
     setup_environment
     install_base_dependencies
     install_sensor_dependencies
+    install_aras_dependencies
     install_ydlidar_sdk
     install_ydlidar_driver_source
     install_motor_udev_rule
