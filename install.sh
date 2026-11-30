@@ -157,6 +157,8 @@ uninstall() {
 install_base_dependencies() {
     log "Installing AIBOT base driver dependencies"
     $SUDO apt-get install -y \
+        net-tools \
+        openssh-server \
         python3-serial \
         python3-pytest \
         "ros-${ROS_DISTRO_NAME}-geometry-msgs" \

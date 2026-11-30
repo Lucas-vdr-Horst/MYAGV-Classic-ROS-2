@@ -1,53 +1,74 @@
 # Raspberry Pi image
 
-This Packer build starts from the official 64-bit Ubuntu Server 24.04
-Raspberry Pi image, expands its root partition, and runs this repository's
-installer in the ARM64 root filesystem using QEMU user-mode emulation. The
-result is a compressed raw SD-card image with ROS 2 Jazzy and the project
-dependencies installed.
+This image is based on 64-bit Ubuntu Server 24.04 for Raspberry Pi and includes
+ROS 2 Jazzy and the project dependencies.
 
-## Build host
+## Quick start
 
-Use a Linux x86_64 host with Packer, QEMU user emulation with the `qemu-aarch64`
-binfmt handler enabled, and these tools: `curl`, `xz`, `parted`, `e2fsprogs`,
-and `util-linux`. The build needs network access and sudo privileges. Install
-the host tools using your distribution's package manager. On Ubuntu, install
-the image-build dependencies with:
+### 1. Get the image
 
-```bash
-sudo apt update
-sudo apt install qemu-user qemu-user-binfmt curl xz-utils parted e2fsprogs util-linux
-sudo systemctl restart systemd-binfmt
-```
+When a pre-built image is published, download its `.img.xz` file from the
+project's Releases page. A release download link will be added here when one is
+available. Until then, use the [build it yourself](#build-it-yourself) steps
+below.
 
-This uses Ubuntu's current QEMU package names; on older Ubuntu releases that
-still package the static emulator separately, install `qemu-user-static`
-instead of `qemu-user`. Verify that
-`/proc/sys/fs/binfmt_misc/qemu-aarch64` exists and contains `enabled` before
-building. The registered host handler runs ARM64 programs inside the chroot;
-the build does not copy a host emulator into the image.
+### 2. Flash the SD card
 
-From this directory:
+Use an SD-card imager that supports `.img.xz`. If yours does not, decompress
+the image first:
 
 ```bash
-packer build myagv.pkr.hcl
+xz -dk aras-myagv-ubuntu-24.04-arm64.img.xz
 ```
 
-The default output is
-`output/aras-myagv-ubuntu-24.04-arm64.img.xz`. Override the Ubuntu image URL,
-its `SHA256SUMS` URL, image size, or output path with Packer variables when
-needed. The build verifies the downloaded image against Ubuntu's checksum
-file. Before installing ROS, it enables the Ubuntu `noble-updates` pocket when
-the downloaded image does not already include it; this keeps development
-package versions aligned with security-updated runtime libraries.
+Then flash the resulting `.img` file.
 
-## First boot
+### 3. Optional: configure Wi-Fi before first boot
 
-The image contains no project-specific Wi-Fi settings, SSH keys, or passwords.
-Use Raspberry Pi Imager's customization settings or the Ubuntu first-boot
-setup to configure a user and network. The ROS packages and project
-dependencies are already installed; the workspace still needs its normal
-`colcon build` after boot:
+This step is only needed if you want to connect over Wi-Fi. If you will connect
+the Pi to a network with Ethernet, skip to the next step.
+
+After flashing, mount the SD card's `system-boot` partition on your computer.
+A desktop file manager will usually mount it automatically; find its mount
+path with:
+
+```bash
+findmnt -t vfat -o LABEL,TARGET
+```
+
+From a checkout of this repository, run the [Wi-Fi helper](./configure-wifi.sh)
+and pass the `system-boot` mount path:
+
+```bash
+cd image
+sudo ./configure-wifi.sh /path/to/mounted/system-boot
+```
+
+The helper prompts for the Wi-Fi network name and WPA/WPA2 personal password.
+It writes a cloud-init `network-config` file to the SD card, so no image rebuild
+is needed. The Wi-Fi password is stored in plain text on the boot partition;
+keep the SD card secure. Configure Wi-Fi before the first boot.
+
+### 4. Boot and connect
+
+Insert the SD card and power on the Pi. Ethernet is configured for DHCP, so
+connect it to a network with a DHCP server if you skipped Wi-Fi setup. Find the
+Pi's address in the router's DHCP leases, or check your Linux computer's
+neighbor table with `ip neigh`.
+
+SSH is enabled. Log in with:
+
+```bash
+ssh ubuntu@PI_IP_ADDRESS
+```
+
+The initial password is `MyAGV`; it expires at first login and must be changed.
+This shared password is public, so change it promptly and use the image only on
+a trusted network until then.
+
+### 5. Build the ROS workspace
+
+After logging in:
 
 ```bash
 cd ~/aras_myagv
@@ -56,6 +77,56 @@ colcon build --base-paths src
 source install/setup.bash
 ```
 
+## More setup options
+
+- **Already booted and connected by Ethernet?** Configure Wi-Fi on the Pi with
+  Netplan; the boot-partition helper is for setup before first boot.
+- **Need `ifconfig` or `netstat`?** New images include `net-tools`. On an older
+  image, install it with `sudo apt update && sudo apt install -y net-tools`.
+  The modern `ip` command is already available.
+- **Want a hotspot?** The image does not currently configure Wi-Fi access-point
+  mode. Use Ethernet or connect to an existing Wi-Fi network.
+- **Security:** All images use the same initial `MyAGV` password. Change it at
+  first login and do not expose SSH to an untrusted network with that password.
+
+## Build it yourself
+
+The Packer build starts from the official Ubuntu Server 24.04 Raspberry Pi
+image, expands its root partition, and runs the repository installer in the
+ARM64 root filesystem using QEMU user-mode emulation. The result is a
+compressed, flashable SD-card image.
+
+Use a Linux x86_64 host with Packer, QEMU user emulation with the `qemu-aarch64`
+binfmt handler enabled, and these tools: `curl`, `xz`, `parted`, `e2fsprogs`,
+`util-linux`, and `systemctl` (included with systemd on Ubuntu). The build
+needs network access and sudo privileges. Install the host tools using your
+distribution's package manager. On Ubuntu:
+
+```bash
+sudo apt update
+sudo apt install qemu-user qemu-user-binfmt curl xz-utils parted e2fsprogs util-linux
+sudo systemctl restart systemd-binfmt
+```
+
+On older Ubuntu releases that package the static emulator separately, install
+`qemu-user-static` instead of `qemu-user`. Verify that
+`/proc/sys/fs/binfmt_misc/qemu-aarch64` exists and contains `enabled` before
+building. The registered host handler runs ARM64 programs inside the chroot;
+the build does not copy a host emulator into the image.
+
+From the `image/` directory, run:
+
+```bash
+packer build myagv.pkr.hcl
+```
+
+The default output is
+`output/aras-myagv-ubuntu-24.04-arm64.img.xz`. You can override the Ubuntu
+image URL, its `SHA256SUMS` URL, image size, or output path with Packer
+variables. The build verifies the downloaded image against Ubuntu's checksum
+file and enables the `noble-updates` pocket when needed. It also enables SSH
+and installs the project dependencies, including `net-tools`.
+
 The build intentionally does not apply Netplan or reload udev inside the
-offline root filesystem. Those rules and configuration are installed and
-become active on the Pi at boot.
+offline root filesystem. Those rules and configuration become active on the
+Pi at boot.

@@ -9,7 +9,7 @@ fail() {
 [[ "$(uname -m)" == "x86_64" ]] || fail "Build this image on a Linux x86_64 host."
 [[ $EUID -eq 0 ]] || fail "Run through Packer with sudo access."
 
-for command in curl xz sha256sum losetup mount mountpoint umount chroot parted e2fsck resize2fs; do
+for command in curl xz sha256sum losetup mount mountpoint umount chroot parted e2fsck resize2fs systemctl; do
     command -v "$command" >/dev/null || fail "Missing host dependency: $command"
 done
 
@@ -132,6 +132,11 @@ enable_ubuntu_updates
 printf 'Installing ROS 2 Jazzy and project dependencies in the ARM64 root filesystem...\n'
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=C \
     /bin/bash -c 'cd /opt/aras_myagv && ./install.sh --image-build'
+
+printf 'Configuring first-boot SSH access...\n'
+install -D -m 0644 "$IMAGE_DIR/99-myagv-cloud-init.cfg" \
+    "$ROOTFS/etc/cloud/cloud.cfg.d/99-myagv.cfg"
+systemctl --root="$ROOTFS" enable ssh.service
 
 printf 'Cleaning image-specific state...\n'
 rm -rf "$ROOTFS/opt/aras_myagv/build"
