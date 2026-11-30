@@ -4,7 +4,7 @@
   <version>0.1.0</version>
   <description>OV5647 camera capture and ROS 2 image streaming.</description>
   <maintainer email="maintainer@example.com">ARAS MyAGV</maintainer>
-  <license>Apache-2.0</license>
+  <license>GPL-3.0-or-later</license>
 
   <buildtool_depend>ament_python</buildtool_depend>
 

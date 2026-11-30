@@ -19,7 +19,7 @@ setup(
     maintainer="ARAS MyAGV",
     maintainer_email="maintainer@example.com",
     description="OV5647 camera capture and ROS 2 image streaming.",
-    license="Apache-2.0",
+    license="GPL-3.0-or-later",
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [

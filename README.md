@@ -37,3 +37,10 @@ on the robot. Camera image quality and timing, odometry, IMU calibration,
 sensor mounting transforms, and lidar model identification remain incomplete or
 unverified. The supplied model's transforms must be checked before trusting
 maps. Read the operation and hardware guides before using sensor data for autonomy.
+
+## License
+
+The project-maintained ROS 2 packages are licensed under the GNU General Public
+License v3.0 or (at your option) any later version. See [LICENSE](LICENSE).
+Third-party packages and vendored sources retain their own licenses; in
+particular, the YDLIDAR ROS 2 driver is separately licensed under MIT.

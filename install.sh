@@ -10,6 +10,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YDLIDAR_DRIVER_COMMIT="4ef70d3f32a85704ade0be54b214f3763b1ab3e8"
 YDLIDAR_SDK_COMMIT="e008f32ed7477c6351b49e2215f8fc5a797b8959"
 YDLIDAR_SDK_MANIFEST="/var/lib/aibot/ydlidar-sdk-install-manifest.txt"
+IMAGE_BUILD=false
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -82,14 +83,19 @@ setup_environment() {
 
 bashrc_path() {
     if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "root" ]]; then
-        echo "$(getent passwd "$SUDO_USER" | cut -d: -f6)/.bashrc"
-    else
-        echo "${HOME}/.bashrc"
+        local user_home
+        user_home="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+        if [[ -n "$user_home" ]]; then
+            echo "${user_home}/.bashrc"
+            return
+        fi
     fi
+    echo "${HOME}/.bashrc"
 }
 
 reload_motor_udev_rule() {
     local action="$1"
+    [[ "$IMAGE_BUILD" == false ]] || return 0
     command -v udevadm >/dev/null || die "udevadm is required to apply the motor board rule"
     $SUDO udevadm control --reload-rules
     $SUDO udevadm trigger --action="$action" --subsystem-match=tty \
@@ -98,6 +104,7 @@ reload_motor_udev_rule() {
 
 reload_lidar_udev_rule() {
     local action="$1"
+    [[ "$IMAGE_BUILD" == false ]] || return 0
     command -v udevadm >/dev/null || die "udevadm is required to apply the lidar rule"
     $SUDO udevadm control --reload-rules
     $SUDO udevadm trigger --action="$action" --subsystem-match=tty \
@@ -284,11 +291,11 @@ install_ethernet_netplan() {
         $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
         die "Netplan rejected the Ethernet configuration"
     fi
-    $SUDO netplan apply
+    [[ "$IMAGE_BUILD" == true ]] || $SUDO netplan apply
 }
 
 usage() {
-    echo "Usage: $0 [--motor-udev-only|--lidar-udev-only|--uninstall]"
+    echo "Usage: $0 [--motor-udev-only|--lidar-udev-only|--uninstall|--image-build]"
 }
 
 main() {
@@ -297,6 +304,7 @@ main() {
         --uninstall) check_platform; uninstall; return ;;
         --motor-udev-only) check_platform; install_motor_udev_rule; return ;;
         --lidar-udev-only) check_platform; install_lidar_udev_rule; return ;;
+        --image-build) IMAGE_BUILD=true ;;
         -h|--help) usage; return ;;
         *) usage >&2; exit 1 ;;
     esac

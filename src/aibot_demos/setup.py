@@ -19,6 +19,6 @@ setup(
     maintainer="ARAS MyAGV",
     maintainer_email="maintainer@example.com",
     description="ROS 2 launch demos for the AIBOT robot.",
-    license="Apache-2.0",
+    license="GPL-3.0-or-later",
     tests_require=["pytest"],
 )

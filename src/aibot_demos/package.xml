@@ -6,7 +6,7 @@
     ROS 2 launch demos for the AIBOT robot.
   </description>
   <maintainer email="maintainer@example.com">ARAS MyAGV</maintainer>
-  <license>Apache-2.0</license>
+  <license>GPL-3.0-or-later</license>
 
   <buildtool_depend>ament_python</buildtool_depend>
 

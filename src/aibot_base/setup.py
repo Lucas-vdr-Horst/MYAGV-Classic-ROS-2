@@ -20,7 +20,7 @@ setup(
     maintainer="ARAS MyAGV",
     maintainer_email="maintainer@example.com",
     description="ROS 2 base driver for the AIBOT V34 rosserial motor board.",
-    license="Apache-2.0",
+    license="GPL-3.0-or-later",
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
