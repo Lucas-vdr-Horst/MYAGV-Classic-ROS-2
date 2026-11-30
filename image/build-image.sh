@@ -133,10 +133,14 @@ printf 'Installing ROS 2 Jazzy and project dependencies in the ARM64 root filesy
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=C \
     /bin/bash -c 'cd /opt/aras_myagv && ./install.sh --image-build'
 
-printf 'Configuring first-boot SSH access...\n'
+printf 'Configuring first-boot SSH and hostname...\n'
 install -D -m 0644 "$IMAGE_DIR/99-myagv-cloud-init.cfg" \
     "$ROOTFS/etc/cloud/cloud.cfg.d/99-myagv.cfg"
-systemctl --root="$ROOTFS" enable ssh.service
+install -D -m 0755 "$IMAGE_DIR/set-myagv-hostname.sh" \
+    "$ROOTFS/usr/local/sbin/set-myagv-hostname"
+install -D -m 0644 "$IMAGE_DIR/myagv-set-hostname.service" \
+    "$ROOTFS/etc/systemd/system/myagv-set-hostname.service"
+systemctl --root="$ROOTFS" enable ssh.service myagv-set-hostname.service
 
 printf 'Cleaning image-specific state...\n'
 rm -rf "$ROOTFS/opt/aras_myagv/build"

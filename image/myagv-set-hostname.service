@@ -1,0 +1,12 @@
+[Unit]
+Description=Set a unique MyAGV hostname from the Ethernet MAC
+Wants=cloud-final.service
+After=cloud-final.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/set-myagv-hostname
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

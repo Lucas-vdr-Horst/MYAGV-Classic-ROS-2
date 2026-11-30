@@ -56,7 +56,7 @@ connect it to a network with a DHCP server if you skipped Wi-Fi setup. Find the
 Pi's address in the router's DHCP leases, or check your Linux computer's
 neighbor table with `ip neigh`.
 
-SSH is enabled. Log in with:
+SSH is enabled. Connect using the Pi's current IP address:
 
 ```bash
 ssh ubuntu@PI_IP_ADDRESS
@@ -124,8 +124,8 @@ The default output is
 `output/aras-myagv-ubuntu-24.04-arm64.img.xz`. You can override the Ubuntu
 image URL, its `SHA256SUMS` URL, image size, or output path with Packer
 variables. The build verifies the downloaded image against Ubuntu's checksum
-file and enables the `noble-updates` pocket when needed. It also enables SSH
-and installs the project dependencies, including `net-tools`.
+file and enables the `noble-updates` pocket when needed. It enables SSH and
+installs the project dependencies, including `net-tools`.
 
 The build intentionally does not apply Netplan or reload udev inside the
 offline root filesystem. Those rules and configuration become active on the
