@@ -30,7 +30,7 @@ variable "output_image" {
 variable "project_repository_url" {
   type        = string
   description = "Git repository to clone into the image."
-  default     = "https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git"
+  default     = "https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git"
 }
 
 variable "project_repository_ref" {
