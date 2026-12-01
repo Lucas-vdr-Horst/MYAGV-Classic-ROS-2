@@ -1,7 +1,8 @@
 services:
   ros_monitor:
     build:
-      context: .
+      context: ..
+      dockerfile: command_center/Dockerfile
     network_mode: host
     environment:
       DISPLAY: "${DISPLAY:?Set DISPLAY to the local X11 display}"

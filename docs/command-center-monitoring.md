@@ -53,15 +53,16 @@ export ROS_DOMAIN_ID=0
 xhost +si:localuser:root
 docker compose up -d --build
 docker compose exec ros_monitor bash -c \
-  'source /opt/ros/jazzy/setup.bash && exec rviz2 -d /opt/aibot/monitoring.rviz'
+  'source /opt/ros/jazzy/setup.bash && source /opt/aibot_ws/install/setup.bash && exec rviz2 -d /opt/aibot/monitoring.rviz'
 ```
 
 The RViz configuration displays `/scan` in the `laser` frame and the camera
 image from `/camera/image_raw/compressed` using JPEG image transport. Both
 subscriptions use Keep Last, best-effort, volatile QoS. The camera feed is
 provided by the robot's camera launch; it is not started by the command-center
-container. Rebuild the container after updating the project to install the
-compressed image transport plugin.
+container. The container builds `aibot_description` so package mesh resources
+in the robot description can be resolved by RViz. Rebuild the container after
+updating the mesh or compressed image transport plugin.
 
 Software rendering is enabled, so the container does not require GPU device
 access. Close RViz to return to the shell.
