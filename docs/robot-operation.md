@@ -28,8 +28,9 @@ source install/setup.bash
 ```
 
 Use the motor and sensor launches in separate terminals as needed. The
-`aibot_bringup` convenience launch starts the motor board, lidar, and camera;
-it does not itself command motion.
+`aibot_bringup` convenience launch also starts `robot_state_publisher`, which
+publishes `/robot_description` and the model's fixed-link transforms for RViz.
+It does not itself command motion.
 
 ## Base driver
 
@@ -175,7 +176,8 @@ OV5647/Unicam path.
 
 ## Combined launches
 
-`aibot_bringup` includes the motor-board, lidar, and camera module launches:
+`aibot_bringup` includes the robot-description, motor-board, lidar, and camera
+module launches:
 
 ```bash
 ros2 launch aibot_bringup robot.launch.py

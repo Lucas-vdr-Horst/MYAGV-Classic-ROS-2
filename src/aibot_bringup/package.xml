@@ -10,6 +10,7 @@
 
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>aibot_camera</exec_depend>
+  <exec_depend>aibot_description</exec_depend>
   <exec_depend>aibot_lidar</exec_depend>
   <exec_depend>aibot_motor_board</exec_depend>
   <exec_depend>launch</exec_depend>

@@ -8,8 +8,14 @@ def generate_launch_description() -> LaunchDescription:
     motor_board_share = get_package_share_directory("aibot_motor_board")
     lidar_share = get_package_share_directory("aibot_lidar")
     camera_share = get_package_share_directory("aibot_camera")
+    description_share = get_package_share_directory("aibot_description")
     return LaunchDescription(
         [
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    f"{description_share}/launch/description.launch.py"
+                )
+            ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     f"{motor_board_share}/launch/motor_board.launch.py"

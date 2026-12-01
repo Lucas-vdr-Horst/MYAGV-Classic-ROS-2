@@ -11,6 +11,7 @@ src/
   aibot_motor_board/       Motor-board protocol, driver, odometry, and IMU
   aibot_camera/            OV5647 still capture, image stream, and launch
   aibot_lidar/             Robot-specific YDLIDAR launch configuration
+  aibot_description/       Robot Xacro, mesh, and robot_state_publisher launch
   aibot_bringup/           Combined motor-board, lidar, and camera launch
   ydlidar_ros2_driver/     Pinned upstream checkout from config/ros.repos
 command_center/            Docker and RViz configuration
@@ -23,8 +24,9 @@ install.sh                 Platform, dependency, and udev setup
 `aibot_motor_board` owns the AIBOT board protocol, motor driver, odometry, and
 IMU publishing. `aibot_camera` owns camera capture and streaming.
 `aibot_lidar` contains the robot-specific launch configuration for the
-upstream YDLIDAR ROS driver. `aibot_bringup` composes the module launches
-without duplicating their node configuration.
+upstream YDLIDAR ROS driver. `aibot_description` owns the robot model and
+publishes its description and fixed-link transforms. `aibot_bringup` composes
+the module launches without duplicating their node configuration.
 
 The upstream YDLIDAR ROS driver URL and exact commit are tracked in
 `config/ros.repos`. After running `install.sh` (which installs `vcstool`),

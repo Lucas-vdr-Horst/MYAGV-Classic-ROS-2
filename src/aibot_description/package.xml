@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>aibot_description</name>
+  <version>0.1.0</version>
+  <description>Robot model and state publisher launch for the AIBOT MyAGV.</description>
+  <maintainer email="maintainer@example.com">ARAS MyAGV</maintainer>
+  <license>GPL-3.0-or-later</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
