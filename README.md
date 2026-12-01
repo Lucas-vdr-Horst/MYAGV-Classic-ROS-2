@@ -1,5 +1,18 @@
 # MYAGV Classic ROS 2
 
+<p align="center">
+  <a href="docs/videos/teleop-floor-test.mp4">
+    <img src="docs/images/myagv-classic-floor-test.jpg" alt="MyAGV Classic robot during a floor teleoperation test. Click to watch the demo." width="480">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://docs.ros.org/en/jazzy/"><img src="https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros" alt="ROS 2 Jazzy"></a>
+  <a href="https://releases.ubuntu.com/24.04/"><img src="https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&amp;logoColor=white" alt="Ubuntu 24.04"></a>
+  <a href="https://myagv-classic-ros-2.readthedocs.io/en/latest/"><img src="https://img.shields.io/badge/Docs-Read_the_Docs-8CA1AF?logo=readthedocs&amp;logoColor=white" alt="Read the Docs"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Project_packages-GPL--3.0--or--later-blue" alt="Project packages: GPL-3.0-or-later"></a>
+</p>
+
 ROS 2 Jazzy support for the Elephant Robotics MyAGV, targeting Ubuntu Server
 24.04 on a Raspberry Pi 4. The workspace includes the motor-board driver,
 lidar and camera support, and a Docker-based RViz monitor for a separate
@@ -8,6 +21,8 @@ command-center computer.
 Basic teleoperation has been demonstrated, but mapping and autonomous
 navigation are future work. See the [project status](docs/index.md#project-status)
 for current capabilities and known limitations.
+
+Watch the [20-second floor teleoperation demo](docs/videos/teleop-floor-test.mp4).
 
 ## Get started
 
