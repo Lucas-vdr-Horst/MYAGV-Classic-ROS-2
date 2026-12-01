@@ -122,6 +122,11 @@ From the `image/` directory, run:
 packer build myagv.pkr.hcl
 ```
 
+The build script continues streaming its output to the terminal and also saves
+it to `output/logs/build-<UTC timestamp>-<pid>.log`. This includes the package
+and compiler output from the image build. The log directory is private to the
+build user and is ignored by Git.
+
 The default output is
 `output/aras-myagv-ubuntu-24.04-arm64.img.xz`. You can override the Ubuntu
 image URL, its `SHA256SUMS` URL, image size, or output path with Packer

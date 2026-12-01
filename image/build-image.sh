@@ -6,6 +6,22 @@ fail() {
     exit 1
 }
 
+IMAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+command -v tee >/dev/null || fail "Missing host dependency: tee"
+command -v date >/dev/null || fail "Missing host dependency: date"
+
+LOG_DIR="$IMAGE_DIR/output/logs"
+mkdir -p "$LOG_DIR"
+chmod 700 "$LOG_DIR"
+LOG_FILE="$LOG_DIR/build-$(date -u +%Y%m%dT%H%M%SZ)-$$.log"
+: > "$LOG_FILE"
+chmod 600 "$LOG_FILE"
+if [[ -n "${SUDO_UID:-}" && -n "${SUDO_GID:-}" ]]; then
+    chown "$SUDO_UID:$SUDO_GID" "$LOG_DIR" "$LOG_FILE"
+fi
+exec > >(tee -a "$LOG_FILE") 2>&1
+printf 'Builder output is also being saved to %s\n' "$LOG_FILE"
+
 [[ "$(uname -m)" == "x86_64" ]] || fail "Build this image on a Linux x86_64 host."
 [[ $EUID -eq 0 ]] || fail "Run through Packer with sudo access."
 
@@ -19,7 +35,6 @@ ARM64_BINFMT_HANDLER="/proc/sys/fs/binfmt_misc/qemu-aarch64"
 grep -q '^enabled' "$ARM64_BINFMT_HANDLER" \
     || fail "ARM64 binfmt handler is disabled. Restart systemd-binfmt and verify $ARM64_BINFMT_HANDLER."
 
-IMAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_REPOSITORY_URL="${PROJECT_REPOSITORY_URL:-https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git}"
 PROJECT_REPOSITORY_REF="${PROJECT_REPOSITORY_REF:-main}"
 WORK_DIR="$IMAGE_DIR/work"
