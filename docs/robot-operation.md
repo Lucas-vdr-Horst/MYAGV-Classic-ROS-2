@@ -162,13 +162,15 @@ Check the actual settings with `v4l2-ctl -d /dev/v4l-subdevN --list-ctrls`
 after capture configuration. For streaming, set launch arguments, for example
 `ros2 launch aibot_camera camera.launch.py exposure:=400 gain:=64`.
 
-The default media device `/dev/media4` and entity `ov5647 10-0036` match the
-tested robot but can differ after a reboot or on another system. Use
-`v4l2-ctl --list-devices` to find the `unicam` media device and
-`media-ctl -d /dev/mediaN -p` to find the OV5647 entity, then pass `--media`
-and `--sensor` as needed for still capture, or `media:=...` and `sensor:=...`
-for the launch. The capture account needs access to the media, sensor and
-video devices (normally via the `video` group). This is specific to the
+By default, the capture command and stream search `/dev/media*` for the media
+graph containing the configured OV5647 sensor and `unicam-image` entity. This
+avoids relying on media device numbering, which can differ between boots and
+systems. To override discovery, pass `--media /dev/mediaN` for still capture
+or `media:=/dev/mediaN` for the launch; use `--sensor` or `sensor:=...` if the
+sensor entity name differs from `ov5647 10-0036`. Use
+`v4l2-ctl --list-devices` and `media-ctl -d /dev/mediaN -p` to inspect the
+camera graph. The capture account needs access to the media, sensor and video
+devices (normally via the `video` group). This is specific to the
 OV5647/Unicam path.
 
 ## Combined launches

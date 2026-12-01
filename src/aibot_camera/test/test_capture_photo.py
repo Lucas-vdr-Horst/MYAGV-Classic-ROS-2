@@ -1,4 +1,6 @@
 import subprocess
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -30,6 +32,58 @@ def test_process_frame_produces_rgb_image():
 def test_process_frame_rejects_bad_data(data):
     with pytest.raises(ValueError):
         capture_photo.process_frame(data)
+
+
+def test_auto_media_resolution_selects_sensor_graph(monkeypatch):
+    candidates = [Path("/dev/media0"), Path("/dev/media1"), Path("/dev/media4")]
+    monkeypatch.setattr(capture_photo, "_media_devices", lambda: candidates)
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        media, entity = args[2], args[4]
+        if media == "/dev/media1":
+            device = (
+                "/dev/v4l-subdev0"
+                if entity == "ov5647 10-0036"
+                else "/dev/video0"
+            )
+            return SimpleNamespace(returncode=0, stdout=device, stderr="")
+        return SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr=f"Entity {entity!r} not found",
+        )
+
+    monkeypatch.setattr(capture_photo.subprocess, "run", run)
+    assert capture_photo.resolve_media_device("auto", "ov5647 10-0036") == "/dev/media1"
+    assert [call[2] for call in calls] == [
+        "/dev/media0",
+        "/dev/media1",
+        "/dev/media1",
+    ]
+
+
+def test_auto_media_resolution_reports_missing_sensor(monkeypatch):
+    monkeypatch.setattr(
+        capture_photo, "_media_devices", lambda: [Path("/dev/media0")]
+    )
+    monkeypatch.setattr(
+        capture_photo.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=1, stdout="", stderr="Entity not found"
+        ),
+    )
+    with pytest.raises(ValueError, match="Could not find a media device"):
+        capture_photo.resolve_media_device("auto", "ov5647 10-0036")
+
+
+def test_explicit_media_device_is_preserved(monkeypatch):
+    monkeypatch.setattr(
+        capture_photo, "_media_devices", lambda: pytest.fail("unexpected discovery")
+    )
+    assert capture_photo.resolve_media_device("/dev/media1", "ov5647") == "/dev/media1"
 
 
 def test_capture_resolves_devices_and_saves_png(tmp_path, monkeypatch):
@@ -78,6 +132,9 @@ def test_command_failure_is_reported(tmp_path, monkeypatch, capsys):
         raise subprocess.CalledProcessError(1, args)
 
     monkeypatch.setattr(capture_photo, "run_command", fail)
-    monkeypatch.setattr("sys.argv", ["capture_photo", str(tmp_path / "photo.png")])
+    monkeypatch.setattr(
+        "sys.argv",
+        ["capture_photo", str(tmp_path / "photo.png"), "--media", "/dev/media1"],
+    )
     assert capture_photo.main() == 1
     assert "Camera capture failed" in capsys.readouterr().err

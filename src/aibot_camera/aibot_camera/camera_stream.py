@@ -63,7 +63,7 @@ class RawStream:
 class CameraStream(Node):
     def __init__(self) -> None:
         super().__init__("camera_stream")
-        self.declare_parameter("media", "/dev/media4")
+        self.declare_parameter("media", "auto")
         self.declare_parameter("sensor", "ov5647 10-0036")
         self.declare_parameter("exposure", 800)
         self.declare_parameter("gain", 64)

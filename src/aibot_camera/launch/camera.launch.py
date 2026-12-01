@@ -8,7 +8,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
-            DeclareLaunchArgument("media", default_value="/dev/media4"),
+            DeclareLaunchArgument("media", default_value="auto"),
             DeclareLaunchArgument("sensor", default_value="ov5647 10-0036"),
             DeclareLaunchArgument("exposure", default_value="800"),
             DeclareLaunchArgument("gain", default_value="64"),

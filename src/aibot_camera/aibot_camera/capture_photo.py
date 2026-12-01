@@ -16,11 +16,49 @@ WIDTH = 640
 HEIGHT = 480
 
 
+def _media_devices() -> list[Path]:
+    return sorted(Path("/dev").glob("media*"))
+
+
 def run_command(*args: str) -> str:
     result = subprocess.run(
         args, check=True, stdout=subprocess.PIPE, text=True, timeout=15
     )
     return result.stdout.strip()
+
+
+def resolve_media_device(media: str, sensor: str) -> str:
+    if media != "auto":
+        return media
+
+    candidates = _media_devices()
+    if not candidates:
+        raise FileNotFoundError("No media devices found under /dev")
+
+    failures = []
+    for candidate in candidates:
+        for entity in (sensor, "unicam-image"):
+            result = subprocess.run(
+                ["media-ctl", "-d", str(candidate), "-e", entity],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=15,
+            )
+            device = result.stdout.strip()
+            if result.returncode != 0 or not device.startswith("/dev/"):
+                detail = result.stderr.strip() or device or "no device path returned"
+                failures.append(f"{candidate} ({entity}): {detail}")
+                break
+        else:
+            return str(candidate)
+
+    details = "; ".join(failures)
+    raise ValueError(
+        f"Could not find a media device containing sensor {sensor!r} and "
+        f"entity 'unicam-image'. Checked {', '.join(map(str, candidates))}: "
+        f"{details}"
+    )
 
 
 def process_frame(data: bytes) -> Image.Image:
@@ -41,6 +79,7 @@ def process_frame(data: bytes) -> Image.Image:
 
 
 def configure_camera(media: str, sensor: str, exposure: int, gain: int) -> str:
+    media = resolve_media_device(media, sensor)
     sensor_device = run_command("media-ctl", "-d", media, "-e", sensor)
     video_device = run_command("media-ctl", "-d", media, "-e", "unicam-image")
     if not sensor_device.startswith("/dev/") or not video_device.startswith("/dev/"):
@@ -96,7 +135,7 @@ def capture(output: Path, media: str, sensor: str, exposure: int, gain: int) -> 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="output PNG path (must not already exist)")
-    parser.add_argument("--media", default="/dev/media4", help="Unicam media device")
+    parser.add_argument("--media", default="auto", help="Unicam media device or 'auto'")
     parser.add_argument("--sensor", default="ov5647 10-0036", help="OV5647 media entity")
     parser.add_argument("--exposure", type=int, default=800, help="manual sensor exposure")
     parser.add_argument("--gain", type=int, default=64, help="manual analogue gain")
