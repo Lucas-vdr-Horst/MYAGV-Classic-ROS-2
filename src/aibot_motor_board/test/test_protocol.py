@@ -2,7 +2,7 @@ import struct
 
 import pytest
 
-from aibot_base.protocol import (
+from aibot_motor_board.protocol import (
     decode_raw_imu,
     decode_raw_vel,
     CMD_VEL_TOPIC,

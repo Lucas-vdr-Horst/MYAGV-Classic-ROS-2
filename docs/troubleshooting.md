@@ -33,7 +33,7 @@ adapter. Reapply the relevant rule:
 Then check the rule file and stable symlink:
 
 ```bash
-cat /etc/udev/rules.d/99-aibot-base.rules
+cat /etc/udev/rules.d/99-aibot-motor-board.rules
 cat /etc/udev/rules.d/99-aibot-lidar.rules
 ls -l /dev/linobase /dev/ydlidar
 ```
@@ -76,7 +76,7 @@ If scans publish but appear mirrored or backwards, the `inverted` launch
 argument changes the published scan angles for all consumers:
 
 ```bash
-ros2 launch aibot_demos lidar.launch.py inverted:=false
+ros2 launch aibot_lidar lidar.launch.py inverted:=false
 ```
 
 Stop the existing launch before comparing settings. Do not try to correct
@@ -93,10 +93,11 @@ Confirm the motor udev link, permissions, and serial identity. Only the base
 driver should open `/dev/linobase`. The board expects rosserial at 57600 baud
 and stays silent until the host handshake; the base driver handles this.
 
-For first motion tests, use the [keyboard demo](robot-operation.md#keyboard-motor-demo)
-with wheels clear of the ground. The driver stops sending nonzero commands
-after its configured command timeout and sends zero commands on shutdown.
-Direction, speed units, and calibration are not fully verified; consult the
+For first motion tests, use
+[keyboard teleoperation](robot-operation.md#keyboard-teleoperation) with
+wheels clear of the ground. The driver stops sending nonzero commands after
+its configured command timeout and sends zero commands on shutdown. Direction,
+speed units, and calibration are not fully verified; consult the
 [hardware reference](hardware-reference.md#motor-observations).
 
 ## Camera capture fails or the picture is too dark

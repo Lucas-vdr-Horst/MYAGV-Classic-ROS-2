@@ -148,7 +148,8 @@ links to the same image, not duplicate copies.
 
 The build verifies the downloaded Ubuntu image against its checksum file,
 enables the `noble-updates` pocket when needed, enables SSH, and installs the
-project dependencies, including `net-tools`.
+project dependencies, including `net-tools`. It imports the pinned upstream
+YDLIDAR ROS driver using the repository's `config/ros.repos` manifest.
 
 The build intentionally does not apply Netplan or reload udev inside the
 offline root filesystem. Those rules and configuration become active on the

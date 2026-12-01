@@ -7,8 +7,10 @@ building, see [robot operation](robot-operation.md).
 
 The installer targets Ubuntu Server 24.04 LTS (Noble) on `arm64` (Raspberry Pi
 4) or `amd64`, with ROS 2 Jazzy. It installs ROS 2, base and sensor
-dependencies, the YDLIDAR SDK and driver source at pinned revisions, device
-rules, and Ethernet DHCP configuration when Netplan is available.
+dependencies, the YDLIDAR SDK, device rules, and Ethernet DHCP configuration
+when Netplan is available. It also installs `teleop_twist_keyboard` for
+interactive, operator-started control. The upstream ROS driver is pinned
+separately in `config/ros.repos` and imported with `vcstool`.
 Camera dependencies include V4L2 utilities and Python image-processing
 packages for still capture and streaming. It also installs SLAM Toolbox,
 the robot description tools, and Nav2's map saver for the `aras` package.
@@ -28,7 +30,11 @@ the robot; RViz is intended to run on the command_center.
    git clone https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git
    cd aras_myagv
    ./install.sh
+   vcs import src < config/ros.repos
    ```
+
+   The installer installs `vcstool`; the import command checks out the
+   YDLIDAR ROS driver at the exact revision recorded in the manifest.
 
 4. Build and source the ROS 2 workspace in a fresh shell that has not sourced
    this workspace's `install/setup.bash`:
@@ -49,7 +55,7 @@ The motor board and lidar use separate serial-number-matched udev rules:
 
 | Device | USB serial | Stable path | Rule source |
 | --- | --- | --- | --- |
-| AIBOT motor board | `AIBOT_V34` | `/dev/linobase` | `src/aibot_base/config/99-aibot-base.rules` |
+| AIBOT motor board | `AIBOT_V34` | `/dev/linobase` | `src/aibot_motor_board/config/99-aibot-motor-board.rules` |
 | Lidar adapter | `0001` | `/dev/ydlidar` | `config/99-aibot-lidar.rules` |
 
 Both adapters can report the same USB vendor/product ID, so the rules match

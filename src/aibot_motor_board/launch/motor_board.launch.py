@@ -6,9 +6,9 @@ def generate_launch_description() -> LaunchDescription:
     return LaunchDescription(
         [
             Node(
-                package="aibot_base",
-                executable="base_driver",
-                name="aibot_base",
+                package="aibot_motor_board",
+                executable="motor_board_driver",
+                name="aibot_motor_board",
                 output="screen",
                 parameters=[
                     {

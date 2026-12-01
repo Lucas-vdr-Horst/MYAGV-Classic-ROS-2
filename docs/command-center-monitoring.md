@@ -23,7 +23,7 @@ On the robot:
 cd ~/aras_myagv
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch aibot_demos lidar.launch.py
+ros2 launch aibot_lidar lidar.launch.py
 ```
 
 In a second sourced robot terminal, publish the model and its fixed transforms:
@@ -51,10 +51,12 @@ docker compose exec ros_monitor bash -c \
 
 The RViz configuration displays `/scan` in the `laser` frame and the camera
 image from `/camera/image_raw/compressed` using JPEG image transport. Both
-subscriptions use Keep Last, best-effort, volatile QoS. Start
-`ros2 launch aibot_camera camera.launch.py` on the robot to provide the image
-feed; it is not started by the command_center container. Rebuild the container after
-updating the project to install the compressed image transport plugin.
+subscriptions use Keep Last, best-effort, volatile QoS. The image feed is
+provided by the robot's camera launch, either through
+`ros2 launch aibot_bringup robot.launch.py` or by starting
+`ros2 launch aibot_camera camera.launch.py` independently; it is not started
+by the command_center container. Rebuild the container after updating the
+project to install the compressed image transport plugin.
 Software rendering is enabled, so the container does not require GPU device
 access. Close RViz to return to the shell.
 

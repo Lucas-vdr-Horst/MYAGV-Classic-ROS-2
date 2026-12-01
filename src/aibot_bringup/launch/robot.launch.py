@@ -5,15 +5,21 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
 def generate_launch_description() -> LaunchDescription:
-    base_share = get_package_share_directory("aibot_base")
-    sensors_share = get_package_share_directory("aibot_demos")
+    motor_board_share = get_package_share_directory("aibot_motor_board")
+    lidar_share = get_package_share_directory("aibot_lidar")
+    camera_share = get_package_share_directory("aibot_camera")
     return LaunchDescription(
         [
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(f"{base_share}/launch/base.launch.py")
+                PythonLaunchDescriptionSource(
+                    f"{motor_board_share}/launch/motor_board.launch.py"
+                )
             ),
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(f"{sensors_share}/launch/lidar.launch.py")
+                PythonLaunchDescriptionSource(f"{lidar_share}/launch/lidar.launch.py")
+            ),
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(f"{camera_share}/launch/camera.launch.py")
             ),
         ]
     )

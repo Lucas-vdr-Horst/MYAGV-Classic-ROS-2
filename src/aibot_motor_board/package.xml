@@ -1,16 +1,15 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>aibot_base</name>
+  <name>aibot_motor_board</name>
   <version>0.1.0</version>
   <description>
-    ROS 2 base driver for the AIBOT V34 rosserial motor board.
+    ROS 2 motor-board driver for the AIBOT V34 rosserial controller.
     Sends bounded planar /cmd_vel commands to the board with a command timeout.
     Reads body velocity feedback and integrates it to publish estimated /odom
     and optional odom-to-base TF; this estimate drifts and is not a direct
     position measurement. Individual wheel positions are not read.
     Publishes raw IMU acceleration and angular velocity on /imu/data_raw
-    (gyro units and axes are still being validated). Includes a keyboard
-    teleoperation demo.
+    (gyro units and axes are still being validated).
   </description>
   <maintainer email="maintainer@example.com">ARAS MyAGV</maintainer>
   <license>GPL-3.0-or-later</license>

@@ -144,6 +144,14 @@ printf 'Cloning project repository (%s, %s)...\n' \
     "$PROJECT_REPOSITORY_URL" "$PROJECT_REPOSITORY_REF"
 git clone --depth 1 --branch "$PROJECT_REPOSITORY_REF" \
     "$PROJECT_REPOSITORY_URL" "$ROOTFS/opt/aras_myagv"
+PROJECT_ROOT="$ROOTFS/opt/aras_myagv"
+[[ -f "$PROJECT_ROOT/src/aibot_motor_board/config/99-aibot-motor-board.rules" ]] \
+    || fail "Cloned project is missing the motor-board udev rule."
+grep -Fq 'src/aibot_motor_board/config/99-aibot-motor-board.rules' \
+    "$PROJECT_ROOT/install.sh" \
+    || fail "Cloned installer has the stale motor-board udev path; publish the installer fix before building."
+[[ -f "$PROJECT_ROOT/config/ros.repos" ]] \
+    || fail "Cloned project is missing config/ros.repos; publish the dependency manifest before building."
 PROJECT_COMMIT="$(git -C "$ROOTFS/opt/aras_myagv" rev-parse --short=12 HEAD)"
 [[ "$PROJECT_COMMIT" =~ ^[[:xdigit:]]{12}$ ]] \
     || fail "Could not determine the cloned project commit."
@@ -154,9 +162,19 @@ printf 'Installing ROS 2 Jazzy and project dependencies in the ARM64 root filesy
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=C \
     /bin/bash -c 'cd /opt/aras_myagv && ./install.sh --image-build'
 
+printf 'Importing pinned ROS source dependencies from ros.repos...\n'
+chroot "$ROOTFS" /usr/bin/env vcs import \
+    --input /opt/aras_myagv/config/ros.repos \
+    /opt/aras_myagv/src
+
 printf 'Configuring first-boot SSH and hostname...\n'
 install -D -m 0644 "$IMAGE_DIR/99-myagv-cloud-init.cfg" \
     "$ROOTFS/etc/cloud/cloud.cfg.d/99-myagv.cfg"
+install -D -m 0644 "$IMAGE_DIR/00-myagv-password-auth.conf" \
+    "$ROOTFS/etc/ssh/sshd_config.d/00-myagv-password-auth.conf"
+if ! chroot "$ROOTFS" /usr/sbin/sshd -T | grep -qx 'passwordauthentication yes'; then
+    fail "Password authentication is not enabled in the image's effective SSH configuration"
+fi
 install -D -m 0755 "$IMAGE_DIR/set-myagv-hostname.sh" \
     "$ROOTFS/usr/local/sbin/set-myagv-hostname"
 install -D -m 0644 "$IMAGE_DIR/myagv-set-hostname.service" \

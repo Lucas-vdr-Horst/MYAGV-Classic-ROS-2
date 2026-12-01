@@ -21,13 +21,14 @@ power connection has caused a Raspberry Pi reboot.
 From the repository root:
 
 ```bash
+vcs import src < config/ros.repos
 source /opt/ros/jazzy/setup.bash
 colcon build --base-paths src
 source install/setup.bash
 ```
 
 Use the motor and sensor launches in separate terminals as needed. The
-`robot.launch.py` convenience launch starts the base and lidar;
+`aibot_bringup` convenience launch starts the motor board, lidar, and camera;
 it does not itself command motion.
 
 ## Base driver
@@ -35,7 +36,7 @@ it does not itself command motion.
 Start the motor board driver:
 
 ```bash
-ros2 launch aibot_base base.launch.py
+ros2 launch aibot_motor_board motor_board.launch.py
 ```
 
 The driver is the only process that should own the motor board serial device.
@@ -68,30 +69,27 @@ Default driver parameters:
 The driver sends zero commands on shutdown. Do not treat the timeout or
 shutdown behavior as a substitute for a physical emergency stop.
 
-### Keyboard motor demo
+### Keyboard teleoperation
 
-Run this in an interactive terminal:
+Install `teleop_twist_keyboard` with `install.sh`, then run it in an
+interactive terminal after the robot driver is running:
 
 ```bash
-ros2 launch aibot_base base_demo.launch.py
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-Tap **W/S** to move forward/back, **A/D** to strafe, and **J/L** to rotate.
-**Space** sends a stop; **Q** exits. Each motion key issues a short 0.3-second
-pulse; tap again to continue. The demo uses lower speed limits than the normal
-driver launch. It needs a real terminal and is not suitable for a background
-service. SSH terminals do not report key release: holding a key relies on
-operating-system repeat and stopping may be delayed by the pulse duration and
-network or terminal buffering. Space requests an immediate stop, but is not a
-physical emergency stop. Keep the wheels raised during first tests, and do not
-rely on key release alone to stop safely.
+The node prints its key map and controls when it starts. It requires an
+interactive terminal and must not be launched as a background service. The
+motor driver clamps commanded speed and zeros output after 0.25 seconds
+without a command, but this is not a physical emergency stop. Keep the wheels
+raised for first tests, use conservative speeds, and verify stopping behavior.
 
 ## Lidar
 
 Start the lidar:
 
 ```bash
-ros2 launch aibot_demos lidar.launch.py
+ros2 launch aibot_lidar lidar.launch.py
 ```
 
 It reads `/dev/ydlidar`, uses 115200 baud and publishes best-effort
@@ -101,7 +99,7 @@ uses single-channel mode, a 0.1-12 m range, `support_motor_dtr: true`, and
 only after stopping the existing launch:
 
 ```bash
-ros2 launch aibot_demos lidar.launch.py inverted:=false
+ros2 launch aibot_lidar lidar.launch.py inverted:=false
 ```
 
 Hardware testing showed plausible full-circle scans at about 11.6 Hz with the
@@ -162,7 +160,8 @@ time. It uses upstream asynchronous mapping parameters by default; supply
 
 ## Camera
 
-After building and sourcing the workspace, start the OV5647 camera stream:
+After building and sourcing the workspace, start the OV5647 camera stream
+independently when needed:
 
 ```bash
 ros2 launch aibot_camera camera.launch.py
@@ -218,15 +217,16 @@ OV5647/Unicam path.
 
 ## Combined launches
 
-`robot.launch.py` includes the base driver and lidar demo:
+`aibot_bringup` includes the motor-board, lidar, and camera module launches:
 
 ```bash
-ros2 launch aibot_demos robot.launch.py
+ros2 launch aibot_bringup robot.launch.py
 ```
 
 The combined launch does not issue movement commands, but includes the motor
-driver. Camera streaming is started separately. For initial bring-up, launch
-components individually so failures are easier to isolate.
+driver and camera stream. Run keyboard teleoperation separately in an
+interactive terminal. For initial bring-up, launch components individually so
+failures are easier to isolate.
 
 ## Known limitations
 

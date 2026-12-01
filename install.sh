@@ -7,7 +7,6 @@ ROS_DISTRO_NAME="jazzy"
 ROS_PACKAGE="ros-${ROS_DISTRO_NAME}-ros-base" # no GUI tools on a headless server
 UBUNTU_REQUIRED="noble"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-YDLIDAR_DRIVER_COMMIT="4ef70d3f32a85704ade0be54b214f3763b1ab3e8"
 YDLIDAR_SDK_COMMIT="e008f32ed7477c6351b49e2215f8fc5a797b8959"
 YDLIDAR_SDK_MANIFEST="/var/lib/aibot/ydlidar-sdk-install-manifest.txt"
 IMAGE_BUILD=false
@@ -129,6 +128,7 @@ uninstall() {
     uninstall_ydlidar_sdk
     $SUDO rm -f \
         /etc/udev/rules.d/99-aibot-base.rules \
+        /etc/udev/rules.d/99-aibot-motor-board.rules \
         /etc/udev/rules.d/99-aibot-motor.rules \
         /etc/udev/rules.d/99-aibot-lidar.rules
     if [[ -f /etc/netplan/60-ethernet-dhcp.yaml ]]; then
@@ -155,15 +155,17 @@ uninstall() {
 }
 
 install_base_dependencies() {
-    log "Installing AIBOT base driver dependencies"
+    log "Installing motor-board and ROS development dependencies"
     $SUDO apt-get install -y \
         net-tools \
         openssh-server \
         python3-serial \
         python3-pytest \
+        python3-vcstool \
         "ros-${ROS_DISTRO_NAME}-geometry-msgs" \
         "ros-${ROS_DISTRO_NAME}-nav-msgs" \
         "ros-${ROS_DISTRO_NAME}-sensor-msgs" \
+        "ros-${ROS_DISTRO_NAME}-teleop-twist-keyboard" \
         "ros-${ROS_DISTRO_NAME}-tf2-ros"
 }
 
@@ -236,21 +238,15 @@ install_ydlidar_sdk() {
     $SUDO ldconfig
 }
 
-install_ydlidar_driver_source() {
-    log "Checking out the pinned YDLIDAR ROS 2 driver"
-    checkout_pinned_repository \
-        "https://github.com/YDLIDAR/ydlidar_ros2_driver.git" \
-        "$YDLIDAR_DRIVER_COMMIT" \
-        "${REPO_ROOT}/src/ydlidar_ros2_driver"
-}
-
 install_motor_udev_rule() {
     local properties
     log "Installing AIBOT motor board udev rule"
-    $SUDO rm -f /etc/udev/rules.d/99-aibot-motor.rules # old name before the rename
-    $SUDO install -m 0644 \
-        "${REPO_ROOT}/src/aibot_base/config/99-aibot-base.rules" \
+    $SUDO rm -f \
+        /etc/udev/rules.d/99-aibot-motor.rules \
         /etc/udev/rules.d/99-aibot-base.rules
+    $SUDO install -m 0644 \
+        "${REPO_ROOT}/src/aibot_motor_board/config/99-aibot-motor-board.rules" \
+        /etc/udev/rules.d/99-aibot-motor-board.rules
     reload_motor_udev_rule add
     if [[ -e /dev/linobase ]]; then
         properties="$(udevadm info --query=property --name=/dev/linobase)" \
@@ -326,7 +322,6 @@ main() {
     install_sensor_dependencies
     install_aras_dependencies
     install_ydlidar_sdk
-    install_ydlidar_driver_source
     install_motor_udev_rule
     install_lidar_udev_rule
     install_ethernet_netplan

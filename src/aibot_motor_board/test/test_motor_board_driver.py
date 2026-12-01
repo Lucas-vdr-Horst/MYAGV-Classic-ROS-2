@@ -6,8 +6,8 @@ from geometry_msgs.msg import Twist
 import rclpy
 from sensor_msgs.msg import Imu
 
-from aibot_base.base_driver import BaseDriver
-from aibot_base.protocol import encode_frame, FrameDecoder, TIME_TOPIC
+from aibot_motor_board.motor_board_driver import MotorBoardDriver
+from aibot_motor_board.protocol import encode_frame, FrameDecoder, TIME_TOPIC
 
 
 class FakeSerial:
@@ -44,8 +44,8 @@ def ros_context():
 
 @pytest.fixture
 def driver(monkeypatch):
-    monkeypatch.setattr("aibot_base.base_driver.serial.Serial", FakeSerial)
-    node = BaseDriver()
+    monkeypatch.setattr("aibot_motor_board.motor_board_driver.serial.Serial", FakeSerial)
+    node = MotorBoardDriver()
     yield node
     node._close_serial()
     node.destroy_node()
@@ -111,7 +111,7 @@ def test_invalid_time_request_does_not_send_time_response(driver, monkeypatch):
 def test_board_velocity_is_integrated_into_planar_odometry(driver, monkeypatch):
     driver._last_odom_time = 5.0
     monkeypatch.setattr(
-        "aibot_base.base_driver.time.monotonic", lambda: 6.0
+        "aibot_motor_board.motor_board_driver.time.monotonic", lambda: 6.0
     )
 
     driver._publish_odometry(struct.pack("<3f", 1.0, 0.0, 0.0))

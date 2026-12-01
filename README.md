@@ -12,6 +12,7 @@ run:
 
 ```bash
 ./install.sh
+vcs import src < config/ros.repos
 source /opt/ros/jazzy/setup.bash
 colcon build --base-paths src
 source install/setup.bash

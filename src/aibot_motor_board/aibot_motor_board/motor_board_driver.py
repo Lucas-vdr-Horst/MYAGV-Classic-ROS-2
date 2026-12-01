@@ -27,9 +27,9 @@ from .protocol import (
 HANDSHAKE = bytes((0xFF, 0xFE, 0, 0, 0xFF, 0, 0, 0xFF))
 
 
-class BaseDriver(Node):
+class MotorBoardDriver(Node):
     def __init__(self) -> None:
-        super().__init__("aibot_base")
+        super().__init__("aibot_motor_board")
 
         self.declare_parameter("device", "/dev/linobase")
         self.declare_parameter("baud_rate", 57600)
@@ -306,9 +306,9 @@ class BaseDriver(Node):
 
 def main(args: list[str] | None = None) -> None:
     rclpy.init(args=args)
-    node: BaseDriver | None = None
+    node: MotorBoardDriver | None = None
     try:
-        node = BaseDriver()
+        node = MotorBoardDriver()
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
