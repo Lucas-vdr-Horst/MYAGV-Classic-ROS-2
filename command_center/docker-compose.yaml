@@ -14,7 +14,6 @@ services:
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
       - ./monitoring.rviz:/opt/aibot/monitoring.rviz:ro
-      - ./slam.rviz:/opt/aibot/slam.rviz:ro
     stdin_open: true
     tty: true
     command: sleep infinity
