@@ -111,52 +111,8 @@ on scan geometry.
 
 The scan direction setting changes the published data and affects every
 subscriber; rotating the RViz view only changes the display. This lidar launch
-alone does not publish a `base_link` -> `laser` transform. The experimental
-SLAM launch below publishes the supplied model's unverified transform.
-
-## Experimental SLAM
-
-The `aras` package combines the base and lidar with the supplied robot model
-and Cartographer 2D:
-
-```bash
-ros2 launch aras cartographer.launch.py
-```
-
-This opens both serial devices and accepts `/cmd_vel`, but does not command
-motion. Do not start it alongside another base or lidar driver. If those
-drivers are already running, use `start_robot:=false` instead. Do not run
-another robot-state publisher or SLAM node for the same frames.
-
-The base publishes `odom` -> `base_link`; the model supplies fixed links
-including `base_link` -> `base_footprint` -> `laser`; Cartographer uses
-odometry and the original `/scan` and publishes `map` -> `odom` and `/map`.
-It does not use the unverified IMU. The model's lidar
-offset and rotation are **unverified**; verify the mount, scan direction and
-odometry before trusting a map or using it for navigation. The supplied model
-places the laser at `(0.0493, 0, 0.115)` metres and `(0, 0, 3.14)` radians
-relative to `base_footprint`. Override these values with measured values:
-
-```bash
-ros2 launch aras cartographer.launch.py laser_xyz:="0.0493 0 0.115" laser_rpy:="0 0 3.14"
-```
-
-Use the [command_center SLAM view](command-center-monitoring.md#view-a-slam-map)
-to display `/map` and `/scan`. After checking movement and stopping behavior as
-described above, move slowly around the area and observe the map. In another
-sourced terminal, save it:
-
-```bash
-ros2 run nav2_map_server map_saver_cli -f ~/myagv_map
-```
-
-This writes occupancy-map files, not a Cartographer state for resuming mapping.
-
-The original SLAM Toolbox launch remains available as
-`ros2 launch aras slam.launch.py`, but it rejects scans when their number of
-readings changes, as observed with this lidar. Use only one SLAM launch at a
-time. It uses upstream asynchronous mapping parameters by default; supply
-`slam_params_file:=/absolute/path/to/params.yaml` to tune them.
+alone does not publish a `base_link` -> `laser` transform. Validate the sensor
+mounting and TF setup before using scan geometry in downstream applications.
 
 ## Camera
 
@@ -238,8 +194,6 @@ failures are easier to isolate.
 - The lidar model and mounting geometry are not confirmed. The observed
   approximately 180-degree relationship between the robot front and `laser`
   +X is preliminary, not a transform.
-- The `aras` robot model publishes sensor transforms, but their mounting
-  geometry has not been measured or validated for this robot.
 - The camera stream uses experimental manual exposure and basic software
   image processing; its colour and timing are not calibrated.
 

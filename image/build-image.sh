@@ -35,10 +35,10 @@ ARM64_BINFMT_HANDLER="/proc/sys/fs/binfmt_misc/qemu-aarch64"
 grep -q '^enabled' "$ARM64_BINFMT_HANDLER" \
     || fail "ARM64 binfmt handler is disabled. Restart systemd-binfmt and verify $ARM64_BINFMT_HANDLER."
 
-PROJECT_REPOSITORY_URL="${PROJECT_REPOSITORY_URL:-https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git}"
+PROJECT_REPOSITORY_URL="${PROJECT_REPOSITORY_URL:-https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git}"
 PROJECT_REPOSITORY_REF="${PROJECT_REPOSITORY_REF:-main}"
 WORK_DIR="$IMAGE_DIR/work"
-OUTPUT_IMAGE="${OUTPUT_IMAGE:-output/aras-myagv-ubuntu-24.04-arm64.img.xz}"
+OUTPUT_IMAGE="${OUTPUT_IMAGE:-output/myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz}"
 if [[ "$OUTPUT_IMAGE" != /* ]]; then
     OUTPUT_IMAGE="$IMAGE_DIR/$OUTPUT_IMAGE"
 fi
@@ -143,8 +143,8 @@ cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 printf 'Cloning project repository (%s, %s)...\n' \
     "$PROJECT_REPOSITORY_URL" "$PROJECT_REPOSITORY_REF"
 git clone --depth 1 --branch "$PROJECT_REPOSITORY_REF" \
-    "$PROJECT_REPOSITORY_URL" "$ROOTFS/opt/aras_myagv"
-PROJECT_ROOT="$ROOTFS/opt/aras_myagv"
+    "$PROJECT_REPOSITORY_URL" "$ROOTFS/opt/myagv_classic_ros_2"
+PROJECT_ROOT="$ROOTFS/opt/myagv_classic_ros_2"
 [[ -f "$PROJECT_ROOT/src/aibot_motor_board/config/99-aibot-motor-board.rules" ]] \
     || fail "Cloned project is missing the motor-board udev rule."
 grep -Fq 'src/aibot_motor_board/config/99-aibot-motor-board.rules' \
@@ -152,7 +152,7 @@ grep -Fq 'src/aibot_motor_board/config/99-aibot-motor-board.rules' \
     || fail "Cloned installer has the stale motor-board udev path; publish the installer fix before building."
 [[ -f "$PROJECT_ROOT/config/ros.repos" ]] \
     || fail "Cloned project is missing config/ros.repos; publish the dependency manifest before building."
-PROJECT_COMMIT="$(git -C "$ROOTFS/opt/aras_myagv" rev-parse --short=12 HEAD)"
+PROJECT_COMMIT="$(git -C "$ROOTFS/opt/myagv_classic_ros_2" rev-parse --short=12 HEAD)"
 [[ "$PROJECT_COMMIT" =~ ^[[:xdigit:]]{12}$ ]] \
     || fail "Could not determine the cloned project commit."
 printf 'Project commit: %s\n' "$PROJECT_COMMIT"
@@ -160,12 +160,12 @@ enable_ubuntu_updates
 
 printf 'Installing ROS 2 Jazzy and project dependencies in the ARM64 root filesystem...\n'
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=C \
-    /bin/bash -c 'cd /opt/aras_myagv && ./install.sh --image-build'
+    /bin/bash -c 'cd /opt/myagv_classic_ros_2 && ./install.sh --image-build'
 
 printf 'Importing pinned ROS source dependencies from ros.repos...\n'
 chroot "$ROOTFS" /usr/bin/env vcs import \
-    --input /opt/aras_myagv/config/ros.repos \
-    /opt/aras_myagv/src
+    --input /opt/myagv_classic_ros_2/config/ros.repos \
+    /opt/myagv_classic_ros_2/src
 
 printf 'Configuring first-boot SSH and hostname...\n'
 install -D -m 0644 "$IMAGE_DIR/99-myagv-cloud-init.cfg" \
@@ -182,10 +182,10 @@ install -D -m 0644 "$IMAGE_DIR/myagv-set-hostname.service" \
 systemctl --root="$ROOTFS" enable ssh.service myagv-set-hostname.service
 
 printf 'Cleaning image-specific state...\n'
-rm -rf "$ROOTFS/opt/aras_myagv/build"
-mkdir -p "$ROOTFS/etc/skel/aras_myagv"
-cp -a "$ROOTFS/opt/aras_myagv/." "$ROOTFS/etc/skel/aras_myagv/"
-rm -rf "$ROOTFS/opt/aras_myagv"
+rm -rf "$ROOTFS/opt/myagv_classic_ros_2/build"
+mkdir -p "$ROOTFS/etc/skel/myagv_classic_ros_2"
+cp -a "$ROOTFS/opt/myagv_classic_ros_2/." "$ROOTFS/etc/skel/myagv_classic_ros_2/"
+rm -rf "$ROOTFS/opt/myagv_classic_ros_2"
 if ! grep -qxF 'source /opt/ros/jazzy/setup.bash' "$ROOTFS/etc/skel/.bashrc"; then
     printf '\nsource /opt/ros/jazzy/setup.bash\n' >> "$ROOTFS/etc/skel/.bashrc"
 fi

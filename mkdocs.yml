@@ -1,0 +1,14 @@
+site_name: MYAGV Classic ROS 2
+docs_dir: docs
+site_url: https://myagv-classic-ros-2.readthedocs.io/
+theme:
+  name: readthedocs
+nav:
+  - Home: index.md
+  - Raspberry Pi image: raspberry-pi-image.md
+  - Installation: installation.md
+  - Robot operation: robot-operation.md
+  - Command-center monitoring: command-center-monitoring.md
+  - Troubleshooting: troubleshooting.md
+  - Hardware reference: hardware-reference.md
+  - Development: development.md

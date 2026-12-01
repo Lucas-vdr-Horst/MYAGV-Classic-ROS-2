@@ -24,7 +24,7 @@ variable "image_size_gib" {
 variable "output_image" {
   type        = string
   description = "Output path for the compressed, flashable image."
-  default     = "output/aras-myagv-ubuntu-24.04-arm64.img.xz"
+  default     = "output/myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz"
 }
 
 variable "project_repository_url" {
@@ -44,7 +44,7 @@ source "file" "raspberry_pi" {
 }
 
 build {
-  name = "aras-myagv-raspberry-pi"
+  name = "myagv-classic-ros-2-raspberry-pi"
 
   source "source.file.raspberry_pi" {
     target = startswith(var.output_image, "/") ? var.output_image : abspath("${path.root}/${var.output_image}")

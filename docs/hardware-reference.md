@@ -52,11 +52,11 @@ launches documented in [robot operation](robot-operation.md), not construct
 serial packets directly.
 
 The driver responds to rosserial time-sync requests on topic ID 10 using the
-ROS clock. A SLAM session lost odometry and IMU data about 11 seconds after
+ROS clock. One test session lost odometry and IMU data about 11 seconds after
 the initial handshake, consistent with the standard rosserial synchronization
 timeout. After the fix, a stationary hardware test observed both streams at
 about 15 Hz for over 30 seconds, with the odometry-to-lidar TF available.
-This does not validate odometry while moving or map quality.
+This does not validate odometry while moving.
 
 Topics announced by board firmware `VERSION: 1.4.13`:
 
