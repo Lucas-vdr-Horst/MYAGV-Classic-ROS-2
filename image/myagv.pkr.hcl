@@ -27,6 +27,18 @@ variable "output_image" {
   default     = "output/aras-myagv-ubuntu-24.04-arm64.img.xz"
 }
 
+variable "project_repository_url" {
+  type        = string
+  description = "Git repository to clone into the image."
+  default     = "https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git"
+}
+
+variable "project_repository_ref" {
+  type        = string
+  description = "Branch or tag of the project repository to clone."
+  default     = "main"
+}
+
 source "file" "raspberry_pi" {
   content = "This placeholder is replaced by build-image.sh."
 }
@@ -39,14 +51,15 @@ build {
   }
 
   provisioner "shell-local" {
-    command = "sudo --preserve-env=UBUNTU_IMAGE_URL,UBUNTU_CHECKSUMS_URL,IMAGE_SIZE_GIB,OUTPUT_IMAGE,PROJECT_ROOT bash '${path.root}/build-image.sh'"
+    command = "sudo --preserve-env=UBUNTU_IMAGE_URL,UBUNTU_CHECKSUMS_URL,IMAGE_SIZE_GIB,OUTPUT_IMAGE,PROJECT_REPOSITORY_URL,PROJECT_REPOSITORY_REF bash '${path.root}/build-image.sh'"
 
     environment_vars = [
       "UBUNTU_IMAGE_URL=${var.ubuntu_image_url}",
       "UBUNTU_CHECKSUMS_URL=${var.ubuntu_checksums_url}",
       "IMAGE_SIZE_GIB=${var.image_size_gib}",
       "OUTPUT_IMAGE=${var.output_image}",
-      "PROJECT_ROOT=${path.root}/..",
+      "PROJECT_REPOSITORY_URL=${var.project_repository_url}",
+      "PROJECT_REPOSITORY_REF=${var.project_repository_ref}",
     ]
   }
 }

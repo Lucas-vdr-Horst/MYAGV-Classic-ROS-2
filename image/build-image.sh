@@ -9,7 +9,7 @@ fail() {
 [[ "$(uname -m)" == "x86_64" ]] || fail "Build this image on a Linux x86_64 host."
 [[ $EUID -eq 0 ]] || fail "Run through Packer with sudo access."
 
-for command in curl xz sha256sum losetup mount mountpoint umount chroot parted e2fsck resize2fs systemctl; do
+for command in curl xz sha256sum losetup mount mountpoint umount chroot parted e2fsck resize2fs systemctl git; do
     command -v "$command" >/dev/null || fail "Missing host dependency: $command"
 done
 
@@ -20,7 +20,8 @@ grep -q '^enabled' "$ARM64_BINFMT_HANDLER" \
     || fail "ARM64 binfmt handler is disabled. Restart systemd-binfmt and verify $ARM64_BINFMT_HANDLER."
 
 IMAGE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="${PROJECT_ROOT:-$(cd "$IMAGE_DIR/.." && pwd)}"
+PROJECT_REPOSITORY_URL="${PROJECT_REPOSITORY_URL:-https://gitlab.com/Lucas_van_der_Horst/aras_myagv.git}"
+PROJECT_REPOSITORY_REF="${PROJECT_REPOSITORY_REF:-main}"
 WORK_DIR="$IMAGE_DIR/work"
 OUTPUT_IMAGE="${OUTPUT_IMAGE:-output/aras-myagv-ubuntu-24.04-arm64.img.xz}"
 if [[ "$OUTPUT_IMAGE" != /* ]]; then
@@ -36,7 +37,8 @@ RESOLV_CONF_LINK=""
 RESOLV_CONF_IS_LINK=false
 RESOLV_CONF_CHANGED=false
 
-[[ -d "$PROJECT_ROOT" ]] || fail "Project root not found: $PROJECT_ROOT"
+[[ -n "$PROJECT_REPOSITORY_URL" ]] || fail "Project repository URL cannot be empty."
+[[ -n "$PROJECT_REPOSITORY_REF" ]] || fail "Project repository ref cannot be empty."
 mkdir -p "$WORK_DIR" "$(dirname "$OUTPUT_IMAGE")"
 rm -f -- "$OUTPUT_IMAGE"
 
@@ -123,10 +125,14 @@ RESOLV_CONF_CHANGED=true
 rm -f "$ROOTFS/etc/resolv.conf"
 cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
-printf 'Copying project into the image...\n'
-mkdir -p "$ROOTFS/opt/aras_myagv"
-cp -a "$PROJECT_ROOT/install.sh" "$PROJECT_ROOT/src" "$PROJECT_ROOT/config" \
-    "$ROOTFS/opt/aras_myagv/"
+printf 'Cloning project repository (%s, %s)...\n' \
+    "$PROJECT_REPOSITORY_URL" "$PROJECT_REPOSITORY_REF"
+git clone --depth 1 --branch "$PROJECT_REPOSITORY_REF" \
+    "$PROJECT_REPOSITORY_URL" "$ROOTFS/opt/aras_myagv"
+PROJECT_COMMIT="$(git -C "$ROOTFS/opt/aras_myagv" rev-parse --short=12 HEAD)"
+[[ "$PROJECT_COMMIT" =~ ^[[:xdigit:]]{12}$ ]] \
+    || fail "Could not determine the cloned project commit."
+printf 'Project commit: %s\n' "$PROJECT_COMMIT"
 enable_ubuntu_updates
 
 printf 'Installing ROS 2 Jazzy and project dependencies in the ARM64 root filesystem...\n'
@@ -169,4 +175,11 @@ mv -- "$RAW_IMAGE.xz" "$OUTPUT_IMAGE"
 if [[ -n "${SUDO_UID:-}" && -n "${SUDO_GID:-}" ]]; then
     chown "$SUDO_UID:$SUDO_GID" "$OUTPUT_IMAGE"
 fi
+if [[ "$OUTPUT_IMAGE" == *.img.xz ]]; then
+    VERSIONED_OUTPUT_IMAGE="${OUTPUT_IMAGE%.img.xz}-${PROJECT_COMMIT}.img.xz"
+else
+    VERSIONED_OUTPUT_IMAGE="${OUTPUT_IMAGE}-${PROJECT_COMMIT}"
+fi
+ln -f -- "$OUTPUT_IMAGE" "$VERSIONED_OUTPUT_IMAGE"
 printf 'Image ready: %s\n' "$OUTPUT_IMAGE"
+printf 'Commit-stamped image: %s\n' "$VERSIONED_OUTPUT_IMAGE"

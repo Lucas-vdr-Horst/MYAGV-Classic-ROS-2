@@ -84,6 +84,8 @@ source install/setup.bash
 - **Need `ifconfig` or `netstat`?** New images include `net-tools`. On an older
   image, install it with `sudo apt update && sudo apt install -y net-tools`.
   The modern `ip` command is already available.
+- **Update the project code?** The image includes a shallow Git clone. In the
+  workspace, run `git pull --ff-only`, then rebuild with `colcon` as above.
 - **Want a hotspot?** The image does not currently configure Wi-Fi access-point
   mode. Use Ethernet or connect to an existing Wi-Fi network.
 - **Security:** All images use the same initial `MyAGV` password. Change it at
@@ -98,13 +100,13 @@ compressed, flashable SD-card image.
 
 Use a Linux x86_64 host with Packer, QEMU user emulation with the `qemu-aarch64`
 binfmt handler enabled, and these tools: `curl`, `xz`, `parted`, `e2fsprogs`,
-`util-linux`, and `systemctl` (included with systemd on Ubuntu). The build
-needs network access and sudo privileges. Install the host tools using your
-distribution's package manager. On Ubuntu:
+`util-linux`, `git`, and `systemctl` (included with systemd on Ubuntu). The
+build needs network access and sudo privileges. Install the host tools using
+your distribution's package manager. On Ubuntu:
 
 ```bash
 sudo apt update
-sudo apt install qemu-user qemu-user-binfmt curl xz-utils parted e2fsprogs util-linux
+sudo apt install qemu-user qemu-user-binfmt curl xz-utils parted e2fsprogs util-linux git
 sudo systemctl restart systemd-binfmt
 ```
 
@@ -123,9 +125,25 @@ packer build myagv.pkr.hcl
 The default output is
 `output/aras-myagv-ubuntu-24.04-arm64.img.xz`. You can override the Ubuntu
 image URL, its `SHA256SUMS` URL, image size, or output path with Packer
-variables. The build verifies the downloaded image against Ubuntu's checksum
-file and enables the `noble-updates` pocket when needed. It enables SSH and
-installs the project dependencies, including `net-tools`.
+variables. By default, the builder shallow-clones the published `main` branch
+from the project Git repository directly into the image. Only committed files
+are cloned, so untracked and gitignored files from the build host are excluded.
+The shallow Git checkout is kept in the user's workspace for later `git pull`
+updates. Commit and push changes before building if you want them included; to
+build another branch or tag, set `project_repository_ref`, for example:
+
+```bash
+packer build -var="project_repository_ref=v1.0.0" myagv.pkr.hcl
+```
+
+The build keeps the configured output path and also creates a sibling filename
+with the cloned commit's 12-character hash, for example
+`aras-myagv-ubuntu-24.04-arm64-00ea97a8525e.img.xz`. The two names are hard
+links to the same image, not duplicate copies.
+
+The build verifies the downloaded Ubuntu image against its checksum file,
+enables the `noble-updates` pocket when needed, enables SSH, and installs the
+project dependencies, including `net-tools`.
 
 The build intentionally does not apply Netplan or reload udev inside the
 offline root filesystem. Those rules and configuration become active on the
