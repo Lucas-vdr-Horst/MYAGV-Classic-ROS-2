@@ -132,5 +132,5 @@ Restart `ros2 daemon` after changing local ROS environment settings:
 ros2 daemon stop
 ```
 
-See [command_center monitoring](command-center-monitoring.md#ros-2-network-settings) and the
+See [command-center monitoring](command-center-monitoring.md#ros-2-network-settings) and the
 [ROS 2 discovery guide](https://docs.ros.org/en/jazzy/Tutorials/Advanced/Improved-Dynamic-Discovery.html).

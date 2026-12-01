@@ -5,45 +5,41 @@ ROS 2 Jazzy support for the Elephant Robotics MyAGV, targeting Ubuntu Server
 lidar and camera support, and a Docker-based RViz monitor for a separate
 command-center computer.
 
-## Get started with the Raspberry Pi image
+Basic teleoperation has been demonstrated, but mapping and autonomous
+navigation are future work. See the [project status](docs/index.md#project-status)
+for current capabilities and known limitations.
 
-The quickest way to try the project is the prebuilt Raspberry Pi image. If no
-image is attached to a release yet, use the
-[manual installation guide](docs/installation.md) instead.
+## Get started
 
-1. Download the latest `.img.xz` image from the project's
-   [GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases/latest).
-2. Flash it to an SD card with Raspberry Pi Imager or another image-writing
-   tool.
-3. Optional: before first boot, configure Wi-Fi with the
-   [Wi-Fi setup guide](docs/raspberry-pi-image.md#configure-wi-fi-before-first-boot).
-   Ethernet uses DHCP by default.
-4. Boot the Pi, find its IP address in your router, and connect:
+There is currently no prebuilt image in
+[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases).
+For now, install Ubuntu Server 24.04 LTS (64-bit) on the Raspberry Pi 4 or
+another compatible computer, then follow the
+[manual installation guide](docs/installation.md):
 
-   ```bash
-   ssh ubuntu@PI_IP_ADDRESS
-   ```
+```bash
+git clone https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git
+cd MYAGV-Classic-ROS-2
+./install.sh
+vcs import src < config/ros.repos
+source /opt/ros/jazzy/setup.bash
+colcon build --base-paths src
+source install/setup.bash
+```
 
-   The initial password is `MyAGV`. It is shared by all images, so change it
-   immediately when prompted and use the image only on a trusted network until
-   you do.
-5. Build the workspace:
-
-   ```bash
-   cd ~/myagv_classic_ros_2
-   source /opt/ros/jazzy/setup.bash
-   colcon build --base-paths src
-   source install/setup.bash
-   ```
-
-   For a cautious first motor test, follow the
-   [robot operation guide](docs/robot-operation.md#safety-first) before
-   starting any driver or control node.
+Before a first motor test, read the
+[robot operation safety notes](docs/robot-operation.md#safety-first).
+The [Raspberry Pi image guide](docs/raspberry-pi-image.md) explains how to
+build a flashable image and configure Wi-Fi.
 
 ## Documentation
 
-- [Raspberry Pi image](docs/raspberry-pi-image.md) — flashing, first boot,
-  Wi-Fi, updates, and building the image yourself.
+Browse the guides on
+[Read the Docs](https://myagv-classic-ros-2.readthedocs.io/en/latest/), or
+read the Markdown files below directly.
+
+- [Raspberry Pi image](docs/raspberry-pi-image.md) — image availability,
+  first-boot setup, Wi-Fi, updates, and building an image yourself.
 - [Installation](docs/installation.md) — manual installation and USB device
   setup if you are not using the image.
 - [Robot operation](docs/robot-operation.md) — motor, lidar, and camera
@@ -55,10 +51,6 @@ image is attached to a release yet, use the
   implementation details, and open questions.
 - [Development](docs/development.md) — workspace, tests, and contribution
   workflow.
-
-The documentation is written in Markdown and configured for
-[Read the Docs](https://readthedocs.org/) using MkDocs. See [the documentation
-home](docs/index.md) to choose a guide.
 
 ## License
 

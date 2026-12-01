@@ -7,6 +7,7 @@ RUN apt-get update && \
         python3-colcon-common-extensions \
         ros-jazzy-ament-cmake \
         ros-jazzy-compressed-image-transport \
+        ros-jazzy-rqt-graph \
         ros-jazzy-robot-state-publisher \
         ros-jazzy-xacro && \
     rm -rf /var/lib/apt/lists/*

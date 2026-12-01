@@ -1,9 +1,10 @@
 # Installation
 
-For most users, start with the prebuilt Raspberry Pi image described in the
-project's [README on GitHub](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2#readme).
-This guide is the alternative for an existing Ubuntu system or for installing
-the project manually.
+No prebuilt image is currently published in
+[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases).
+For now, use this guide to install on a Raspberry Pi 4 or another compatible
+Ubuntu system. To build a flashable image yourself, see the
+[Raspberry Pi image guide](raspberry-pi-image.md).
 
 ## Supported platform
 

@@ -1,15 +1,23 @@
 # Raspberry Pi image
 
-The prebuilt image is based on 64-bit Ubuntu Server 24.04 for Raspberry Pi and
-includes ROS 2 Jazzy, project dependencies, and a checkout of this repository.
-For the quickest setup, follow the image-based path in the project
-[README on GitHub](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2#readme).
+The image builder in this repository starts from 64-bit Ubuntu Server 24.04
+for Raspberry Pi and installs ROS 2 Jazzy and project dependencies. There is
+currently no prebuilt image in
+[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases);
+use [manual installation](installation.md) to set up the robot now.
 
-## Flash and boot
+The previously prepared SD-card image was not rebuilt after the latest
+software changes. Treat image files as experimental until you have built from
+current source and verified a clean first boot.
 
-Download the latest `.img.xz` asset from the project's
-[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases/latest).
-Flash it to an SD card with an imager that supports compressed `.img.xz` files.
+## Flash and boot an image
+
+No prebuilt image is published at present. Obtain an `.img.xz` file by building
+one with the [instructions below](#build-the-image-yourself), or download one
+from GitHub Releases if an asset is published later.
+
+Flash the `.img.xz` file to an SD card with an imager that supports compressed
+`.img.xz` files.
 If yours does not, decompress the file first:
 
 ```bash
@@ -70,7 +78,7 @@ to the source branch are not included in the published image.
 
 - The image does not configure Wi-Fi access-point mode. Use Ethernet or
   connect to an existing Wi-Fi network.
-- `net-tools` is included in current images. On an older image, install it
+- The current image build installs `net-tools`. On an older image, install it
   with `sudo apt update && sudo apt install -y net-tools`; the modern `ip`
   command is also available.
 - The image uses the same initial password on every installation. Change it at

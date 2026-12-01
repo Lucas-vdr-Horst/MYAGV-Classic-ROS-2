@@ -67,6 +67,17 @@ updating the mesh or compressed image transport plugin.
 Software rendering is enabled, so the container does not require GPU device
 access. Close RViz to return to the shell.
 
+To inspect the ROS node and topic connections, open a second command-center
+terminal and run rqt_graph in the same container:
+
+```bash
+docker compose exec ros_monitor bash -c \
+  'source /opt/ros/jazzy/setup.bash && exec ros2 run rqt_graph rqt_graph'
+```
+
+The graph shows nodes discovered in the configured ROS domain. Rebuild the
+container after changing its installed ROS packages.
+
 Inspect topics or a scan from another command-center terminal:
 
 ```bash

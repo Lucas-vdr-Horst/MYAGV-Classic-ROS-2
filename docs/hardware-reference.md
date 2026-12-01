@@ -6,7 +6,14 @@ measured during the cited project tests; **unverified** means inferred or not
 yet adequately tested. Results from the old Ubuntu/ROS 1 image are historical
 context, not instructions for the current ROS 2 setup.
 
+“MyAGV Classic” is the project's descriptive name for the older robot used at
+OsloMet; it is not a confirmed official Elephant Robotics model name.
+
 ## Robot and board
+
+![The older MyAGV robot opened for inspection, with its installed lidar and interior visible.](images/myagv-open-chassis.jpg)
+
+*The robot opened during hardware inspection. Source: project report, Figure 2.*
 
 | Component | Observation | Status |
 | --- | --- | --- |
