@@ -33,9 +33,8 @@ DHCP leases, then connect:
 ssh ubuntu@PI_IP_ADDRESS
 ```
 
-SSH is enabled. The initial password is `MyAGV`; it expires at first login and
-must be changed. This shared password is public, so change it promptly and use
-the image only on a trusted network until then.
+SSH is enabled. Log in as `ubuntu` with the default password `ubuntu`. Change
+it immediately and use the image only on a trusted network until then.
 
 ## Configure Wi-Fi before first boot
 
@@ -43,14 +42,15 @@ This is optional if you will connect the Pi over Ethernet. After flashing,
 mount the SD card's `system-boot` partition on your computer. A desktop file
 manager usually mounts it automatically. From a checkout of this repository,
 run the Wi-Fi helper; it detects the mounted partition by its `system-boot`
-label:
+label and ignores loop-mounted disk images:
 
 ```bash
 sudo ./robot/pi-image/configure-wifi.sh
 ```
 
-If multiple `system-boot` partitions are mounted, pass the desired mountpoint
-as an argument.
+If multiple non-loop `system-boot` partitions are mounted, pass the desired
+mountpoint as an argument. To intentionally configure a mounted disk image
+instead of an SD card, pass its mountpoint explicitly.
 
 The helper prompts for the Wi-Fi network name and WPA/WPA2 personal password.
 It writes a cloud-init `network-config` containing both Ethernet DHCP and the
@@ -83,8 +83,6 @@ after it finishes to use the rebuilt packages, or run
 
 - The image does not configure Wi-Fi access-point mode. Use Ethernet or
   connect to an existing Wi-Fi network.
-- The image uses the same initial password on every installation. Change it at
-  first login and do not expose SSH to an untrusted network with that password.
 
 ## Build the image yourself
 

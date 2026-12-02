@@ -13,23 +13,42 @@ if [[ $# -eq 1 ]]; then
     [[ -d "$1" ]] || fail "Mountpoint does not exist: $1"
     BOOT_PARTITION="$(cd "$1" && pwd)"
 else
-    if mounted_targets="$(findmnt --noheadings --raw --output TARGET --source LABEL=system-boot 2>/dev/null)"; then
+    command -v lsblk >/dev/null || fail "Missing host dependency: lsblk"
+    if mounted_partitions="$(findmnt --noheadings --raw --output SOURCE,TARGET --source LABEL=system-boot 2>/dev/null)"; then
         :
     else
         findmnt_status=$?
         (( findmnt_status == 1 )) \
             || fail "Could not search mounted filesystems for system-boot. Pass its mountpoint explicitly."
-        mounted_targets=""
+        mounted_partitions=""
     fi
-    [[ -n "$mounted_targets" ]] \
-        || fail "No mounted system-boot partition found. Insert and mount the SD card, or pass its mountpoint."
-    mapfile -t boot_mounts <<< "$mounted_targets"
+    boot_mounts=()
+    loop_mounts=()
+    while IFS=' ' read -r source target; do
+        [[ -n "$source" && -n "$target" ]] || continue
+        device_types="$(lsblk --noheadings --inverse --output TYPE "$source" 2>/dev/null)" \
+            || fail "Could not identify the device backing $target."
+        target="$(printf '%b' "$target")"
+        if grep -Fxq loop <<< "$device_types"; then
+            loop_mounts+=("$target")
+        else
+            boot_mounts+=("$target")
+        fi
+    done <<< "$mounted_partitions"
+    if (( ${#boot_mounts[@]} == 0 )); then
+        if (( ${#loop_mounts[@]} > 0 )); then
+            printf 'Ignoring loop-mounted system-boot image(s):\n' >&2
+            printf '  %s\n' "${loop_mounts[@]}" >&2
+            fail "Insert and mount the SD card. To edit an image file intentionally, pass its mountpoint explicitly."
+        fi
+        fail "No mounted system-boot partition found. Insert and mount the SD card, or pass its mountpoint."
+    fi
     if (( ${#boot_mounts[@]} > 1 )); then
         printf 'Multiple system-boot partitions found:\n' >&2
         printf '  %b\n' "${boot_mounts[@]}" >&2
         fail "Pass the desired mountpoint as the argument."
     fi
-    printf -v BOOT_PARTITION '%b' "${boot_mounts[0]}"
+    BOOT_PARTITION="${boot_mounts[0]}"
     [[ -d "$BOOT_PARTITION" ]] || fail "Detected mountpoint does not exist: $BOOT_PARTITION"
     BOOT_PARTITION="$(cd "$BOOT_PARTITION" && pwd)"
 fi
