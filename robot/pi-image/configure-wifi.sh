@@ -13,7 +13,7 @@ if [[ $# -eq 1 ]]; then
     [[ -d "$1" ]] || fail "Mountpoint does not exist: $1"
     BOOT_PARTITION="$(cd "$1" && pwd)"
 else
-    if mounted_targets="$(findmnt --noheadings --raw --list --output TARGET --source LABEL=system-boot 2>/dev/null)"; then
+    if mounted_targets="$(findmnt --noheadings --raw --output TARGET --source LABEL=system-boot 2>/dev/null)"; then
         :
     else
         findmnt_status=$?
