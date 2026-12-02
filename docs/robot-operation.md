@@ -20,9 +20,10 @@ power connection has caused a Raspberry Pi reboot.
 
 The installer imports the pinned ROS driver and builds the workspace. New
 terminals automatically load the ROS and workspace environments. To rebuild
-after changing source files, run this from the repository root:
+after changing source files, run this from the repository's `robot/` folder:
 
 ```bash
+cd ~/myagv_classic_ros_2/robot
 ./build-workspace.sh
 ```
 

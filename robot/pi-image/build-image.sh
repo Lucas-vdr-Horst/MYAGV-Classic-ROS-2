@@ -213,10 +213,12 @@ printf 'Cloning project repository (%s, %s)...\n' \
 git clone --depth 1 --branch "$PROJECT_REPOSITORY_REF" \
     "$PROJECT_REPOSITORY_URL" "$ROOTFS/opt/myagv_classic_ros_2"
 PROJECT_ROOT="$ROOTFS/opt/myagv_classic_ros_2"
-[[ -f "$PROJECT_ROOT/src/aibot_motor_board/config/99-aibot-motor-board.rules" ]] \
+[[ -f "$PROJECT_ROOT/robot/src/aibot_motor_board/config/99-aibot-motor-board.rules" ]] \
     || fail "Cloned project is missing the motor-board udev rule."
-[[ -f "$PROJECT_ROOT/config/ros.repos" ]] \
-    || fail "Cloned project is missing config/ros.repos."
+[[ -f "$PROJECT_ROOT/robot/src/aibot_lidar/config/99-aibot-lidar.rules" ]] \
+    || fail "Cloned project is missing the lidar udev rule."
+[[ -f "$PROJECT_ROOT/robot/ros.repos" ]] \
+    || fail "Cloned project is missing ros.repos."
 PROJECT_COMMIT="$(git -C "$PROJECT_ROOT" rev-parse --short=12 HEAD)"
 [[ "$PROJECT_COMMIT" =~ ^[[:xdigit:]]{12}$ ]] \
     || fail "Could not determine the cloned project commit."
@@ -227,9 +229,9 @@ finish_phase
 start_phase "Install system dependencies and build ROS workspace"
 printf 'Installing system dependencies in the ARM64 root filesystem...\n'
 chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=C \
-    /bin/bash -c 'cd /opt/myagv_classic_ros_2 && ./install.sh --image-build'
+    /bin/bash -c 'cd /opt/myagv_classic_ros_2/robot && ./install.sh --image-build'
 
-[[ -f "$PROJECT_ROOT/install/setup.bash" ]] \
+[[ -f "$PROJECT_ROOT/robot/install/setup.bash" ]] \
     || fail "The installer did not produce a built ROS workspace."
 finish_phase
 
@@ -253,17 +255,17 @@ finish_phase
 # Keep runtime files in the new user's home, but discard transient build products.
 start_phase "Prepare first-login workspace and clean image state"
 printf 'Preparing the prebuilt workspace and first-login environment...\n'
-rm -rf "$PROJECT_ROOT/build" "$PROJECT_ROOT/log"
+rm -rf "$PROJECT_ROOT/robot/build" "$PROJECT_ROOT/robot/log"
 mkdir -p "$ROOTFS/etc/skel/myagv_classic_ros_2"
 cp -a "$PROJECT_ROOT/." "$ROOTFS/etc/skel/myagv_classic_ros_2/"
 if ! grep -qxF 'source /opt/ros/jazzy/setup.bash' "$ROOTFS/etc/skel/.bashrc"; then
     printf '\nsource /opt/ros/jazzy/setup.bash\n' >> "$ROOTFS/etc/skel/.bashrc"
 fi
-if ! grep -Fq 'myagv_classic_ros_2/install/setup.bash' "$ROOTFS/etc/skel/.bashrc"; then
+if ! grep -Fq 'myagv_classic_ros_2/robot/install/setup.bash' "$ROOTFS/etc/skel/.bashrc"; then
     cat >> "$ROOTFS/etc/skel/.bashrc" <<'EOF'
 
-if [[ -f "$HOME/myagv_classic_ros_2/install/setup.bash" ]]; then
-    source "$HOME/myagv_classic_ros_2/install/setup.bash"
+if [[ -f "$HOME/myagv_classic_ros_2/robot/install/setup.bash" ]]; then
+    source "$HOME/myagv_classic_ros_2/robot/install/setup.bash"
 fi
 EOF
 fi

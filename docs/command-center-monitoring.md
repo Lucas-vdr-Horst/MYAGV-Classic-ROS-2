@@ -18,10 +18,12 @@ standard rootful Docker installation.
 
 ## Start sensor nodes on the robot
 
-Start the lidar in a sourced terminal on the robot:
+The prebuilt image keeps the checkout at `~/myagv_classic_ros_2`. If you
+installed manually, replace that path with your checkout location. Start the
+lidar in a sourced terminal on the robot:
 
 ```bash
-cd ~/myagv_classic_ros_2
+cd ~/myagv_classic_ros_2/robot
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 launch aibot_lidar lidar.launch.py
@@ -31,7 +33,7 @@ If you also want to view the camera, start it in a second sourced robot
 terminal:
 
 ```bash
-cd ~/myagv_classic_ros_2
+cd ~/myagv_classic_ros_2/robot
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 launch aibot_camera camera.launch.py

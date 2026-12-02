@@ -35,6 +35,6 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 source "$ROS_SETUP"
 
 timed_step "Import pinned ROS source dependencies" \
-    vcs import --input config/ros.repos src
+    vcs import --input ros.repos src
 timed_step "Build ROS workspace with colcon" \
     colcon build --base-paths src

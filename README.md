@@ -22,6 +22,9 @@ Basic teleoperation has been demonstrated, but mapping and autonomous
 navigation are future work. See the [project status](docs/index.md#project-status)
 for current capabilities and known limitations.
 
+Robot-side software and image tools live in `robot/`. The separate
+`command_center/` folder contains the RViz workstation setup.
+
 Watch the [20-second floor teleoperation demo](docs/videos/teleop-floor-test.mp4).
 
 ## Get started
@@ -34,7 +37,7 @@ another compatible computer, then follow the
 
 ```bash
 git clone https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git
-cd MYAGV-Classic-ROS-2
+cd MYAGV-Classic-ROS-2/robot
 ./install.sh
 ```
 
@@ -54,15 +57,23 @@ Browse the guides on
 [Read the Docs](https://myagv-classic-ros-2.readthedocs.io/en/latest/), or
 read the Markdown files below directly.
 
+### Robot
+
 - [Raspberry Pi image](docs/raspberry-pi-image.md) — image availability,
   first-boot setup, Wi-Fi, updates, and building an image yourself.
 - [Installation](docs/installation.md) — manual installation and USB device
   setup if you are not using the image.
 - [Robot operation](docs/robot-operation.md) — motor, lidar, and camera
   launches, teleoperation, safety, and limitations.
+- [Troubleshooting](docs/troubleshooting.md) — common hardware and ROS issues.
+
+### Command center
+
 - [Command-center monitoring](docs/command-center-monitoring.md) — run RViz
   and ROS tools from another computer.
-- [Troubleshooting](docs/troubleshooting.md) — common hardware and ROS issues.
+
+### Development and reference
+
 - [Hardware reference](docs/hardware-reference.md) — observations,
   implementation details, and open questions.
 - [Development](docs/development.md) — workspace, tests, and contribution

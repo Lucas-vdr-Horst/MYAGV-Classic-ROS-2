@@ -235,7 +235,7 @@ install_lidar_udev_rule() {
     local properties
     log "Installing AIBOT lidar udev rule"
     $SUDO install -m 0644 \
-        "${REPO_ROOT}/config/99-aibot-lidar.rules" \
+        "${REPO_ROOT}/src/aibot_lidar/config/99-aibot-lidar.rules" \
         /etc/udev/rules.d/99-aibot-lidar.rules
     reload_lidar_udev_rule
     [[ "$IMAGE_BUILD" == false ]] || return 0
@@ -250,17 +250,6 @@ install_lidar_udev_rule() {
     else
         printf 'WARNING: /dev/ydlidar not found. Check the lidar USB connection and serial ID; the rule will also apply when connected.\n' >&2
     fi
-}
-
-install_ethernet_netplan() {
-    command -v netplan >/dev/null || { printf 'WARNING: netplan not found, skipping Ethernet setup\n' >&2; return; }
-    log "Enabling DHCP on the Ethernet port via Netplan"
-    $SUDO install -m 0600 "${REPO_ROOT}/config/60-ethernet-dhcp.yaml" /etc/netplan/60-ethernet-dhcp.yaml
-    if ! $SUDO netplan generate; then
-        $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
-        die "Netplan rejected the Ethernet configuration"
-    fi
-    [[ "$IMAGE_BUILD" == true ]] || $SUDO netplan apply
 }
 
 usage() {
@@ -295,7 +284,6 @@ main() {
     timed_step "Build and install YDLIDAR SDK" install_ydlidar_sdk
     timed_step "Install motor-board udev rule" install_motor_udev_rule
     timed_step "Install lidar udev rule" install_lidar_udev_rule
-    timed_step "Configure Ethernet DHCP" install_ethernet_netplan
     timed_step "Import and build ROS workspace" "${REPO_ROOT}/build-workspace.sh"
 
     if [[ "$IMAGE_BUILD" == true ]]; then

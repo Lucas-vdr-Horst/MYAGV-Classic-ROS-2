@@ -40,9 +40,9 @@ yaml_quote() {
 temporary_file="$(mktemp "$BOOT_PARTITION/.network-config.XXXXXX")"
 trap 'rm -f -- "$temporary_file"' EXIT
 {
-    printf 'version: 2\nwifis:\n  wlan0:\n    dhcp4: true\n    optional: true\n    access-points:\n      '
+    printf 'network:\n  version: 2\n  ethernets:\n    eth0:\n      dhcp4: true\n      optional: true\n  wifis:\n    wlan0:\n      dhcp4: true\n      optional: true\n      access-points:\n        '
     yaml_quote "$ssid"
-    printf ':\n        password: '
+    printf ':\n          password: '
     yaml_quote "$password"
     printf '\n'
 } > "$temporary_file"

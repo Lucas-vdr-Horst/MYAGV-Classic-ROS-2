@@ -25,8 +25,9 @@ If yours does not, decompress the file first:
 xz -dk myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz
 ```
 
-Insert the card and power on the Pi. Ethernet is configured for DHCP. Find its
-address in your router's DHCP leases, then connect:
+Insert the card and power on the Pi. The official Ubuntu image's cloud-init
+`network-config` enables DHCP on `eth0`. Find the Pi's address in your router's
+DHCP leases, then connect:
 
 ```bash
 ssh ubuntu@PI_IP_ADDRESS
@@ -50,18 +51,18 @@ From a checkout of this repository, run the Wi-Fi helper and pass the mounted
 `system-boot` path:
 
 ```bash
-cd pi-image
-sudo ./configure-wifi.sh /path/to/mounted/system-boot
+sudo ./robot/pi-image/configure-wifi.sh /path/to/mounted/system-boot
 ```
 
 The helper prompts for the Wi-Fi network name and WPA/WPA2 personal password.
-It writes a cloud-init `network-config` file to the SD card, so no image
+It writes a cloud-init `network-config` containing both Ethernet DHCP and the
+Wi-Fi settings, so adding Wi-Fi does not disable wired networking and no image
 rebuild is needed. The Wi-Fi password is stored in plain text on the boot
 partition; keep the card secure. Configure Wi-Fi before the first boot.
 
 ## Ready on first login
 
-The image builder runs `install.sh`, imports `config/ros.repos`, and builds the
+The image builder runs `install.sh`, imports `ros.repos`, and builds the
 workspace in the ARM64 image. The source checkout and compiled workspace are
 copied into the new user's home. On first login, the shell automatically loads
 both the ROS installation and the project workspace. You do not need to run
@@ -72,6 +73,7 @@ To update the source on the robot and rebuild:
 ```bash
 cd ~/myagv_classic_ros_2
 git pull --ff-only
+cd robot
 ./build-workspace.sh
 ```
 
@@ -109,9 +111,10 @@ On older Ubuntu releases that package the static emulator separately, install
 `/proc/sys/fs/binfmt_misc/qemu-aarch64` exists and contains `enabled` before
 building.
 
-From the repository's `pi-image/` directory, run:
+From the repository root, run:
 
 ```bash
+cd robot/pi-image
 sudo ./build-image.sh
 ```
 
@@ -119,21 +122,24 @@ To build from a tag or branch instead of `main`, pass it as the optional
 argument:
 
 ```bash
+cd robot/pi-image
 sudo ./build-image.sh v1.0.0
 ```
 
 The output is
-`output/myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz`. Builder output is
-streamed to the terminal and saved to
-`output/logs/build-<UTC timestamp>-<pid>.log`; the log directory is private to
-the build user and ignored by Git. The log and terminal output include elapsed
-times for each major image phase, plus separate timings for dependency
-installation, the YDLIDAR SDK, source import, and the workspace build.
+`robot/pi-image/output/myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz`. Builder
+output is streamed to the terminal and saved to
+`robot/pi-image/output/logs/build-<UTC timestamp>-<pid>.log`; the log directory
+is private to the build user and ignored by Git. The log and terminal output
+include elapsed times for each major image phase, plus separate timings for
+dependency installation, the YDLIDAR SDK, source import, and the workspace
+build.
 
 The builder verifies the downloaded Ubuntu image against its checksum file,
 enables the `noble-updates` pocket when needed, enables SSH, installs project
 dependencies, imports the pinned upstream YDLIDAR ROS driver, and builds the
-workspace. It clones committed files from the selected branch or tag, so
-uncommitted changes on the build host are not included. Netplan and udev are
-not applied inside the image root filesystem; their rules and configuration
-become active on the Pi at boot.
+workspace. The base image's cloud-init network seed already enables Ethernet
+DHCP, and the builder preserves it. Udev rules are installed into the image's
+root filesystem and become active when the Pi boots. The builder clones
+committed files from the selected branch or tag, so uncommitted changes on the
+build host are not included.

@@ -13,7 +13,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/aibot_ws
-COPY src/aibot_description ./src/aibot_description
+COPY robot/src/aibot_description ./src/aibot_description
 RUN /bin/bash -c "source /opt/ros/jazzy/setup.bash && \
     colcon build --base-paths src --packages-select aibot_description"
 

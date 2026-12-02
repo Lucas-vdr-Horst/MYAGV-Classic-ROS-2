@@ -10,9 +10,10 @@ Ubuntu system. To build a flashable image yourself, see the
 
 The installer targets Ubuntu Server 24.04 LTS (Noble), 64-bit (`arm64` on
 Raspberry Pi 4 or `amd64`), with ROS 2 Jazzy. It installs ROS 2, the motor and
-sensor dependencies, the YDLIDAR SDK, device rules, and Ethernet DHCP
-configuration when Netplan is available. It also imports the pinned upstream
-YDLIDAR ROS driver and builds the workspace.
+sensor dependencies, the YDLIDAR SDK, and device rules. It also imports the
+pinned upstream YDLIDAR ROS driver and builds the workspace. Network
+configuration is left to the Ubuntu installation; the official Raspberry Pi
+image already uses cloud-init to enable DHCP on its Ethernet interface.
 
 The normal install runs `apt-get upgrade`. Review that behavior before using
 the installer on an existing system. It does not install a graphical desktop;
@@ -25,7 +26,7 @@ RViz is intended to run on the command-center computer.
 
    ```bash
    git clone https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git
-   cd MYAGV-Classic-ROS-2
+   cd MYAGV-Classic-ROS-2/robot
    ./install.sh
    ```
 
@@ -35,7 +36,7 @@ RViz is intended to run on the command-center computer.
    `source install/setup.bash`.
 
 To rebuild after changing source files, run `./build-workspace.sh` from the
-repository root. It imports the pinned YDLIDAR driver if needed and builds
+`robot/` directory. It imports the pinned YDLIDAR driver if needed and builds
 against the ROS underlay without inheriting a previously sourced workspace.
 
 ## USB device permissions
@@ -44,8 +45,8 @@ The motor board and lidar use separate serial-number-matched udev rules:
 
 | Device | USB serial | Stable path | Rule source |
 | --- | --- | --- | --- |
-| AIBOT motor board | `AIBOT_V34` | `/dev/linobase` | `src/aibot_motor_board/config/99-aibot-motor-board.rules` |
-| Lidar adapter | `0001` | `/dev/ydlidar` | `config/99-aibot-lidar.rules` |
+| AIBOT motor board | `AIBOT_V34` | `/dev/linobase` | `robot/src/aibot_motor_board/config/99-aibot-motor-board.rules` |
+| Lidar adapter | `0001` | `/dev/ydlidar` | `robot/src/aibot_lidar/config/99-aibot-lidar.rules` |
 
 Both adapters can report the same USB vendor/product ID, so the rules match
 their serial strings. Do not select a device by `/dev/ttyUSB0` or another
@@ -80,8 +81,8 @@ Only run the command for a device that is connected. See
 [troubleshooting](troubleshooting.md#device-path-is-missing) for diagnostics.
 
 The installer has one normal mode. The image builder uses its internal
-`--image-build` option to avoid applying host-only device and network changes
-while preparing an offline image.
+`--image-build` option to skip reloading udev rules on the build host while
+installing the rules into the image's root filesystem.
 
 ## Command-center setup
 

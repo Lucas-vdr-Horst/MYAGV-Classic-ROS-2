@@ -5,10 +5,13 @@ theme:
   name: readthedocs
 nav:
   - Home: index.md
-  - Raspberry Pi image: raspberry-pi-image.md
-  - Installation: installation.md
-  - Robot operation: robot-operation.md
-  - Command-center monitoring: command-center-monitoring.md
-  - Troubleshooting: troubleshooting.md
-  - Hardware reference: hardware-reference.md
-  - Development: development.md
+  - Robot:
+      - Install on the robot: installation.md
+      - Build a Raspberry Pi image: raspberry-pi-image.md
+      - Operate the robot: robot-operation.md
+      - Troubleshooting: troubleshooting.md
+  - Command center:
+      - RViz monitoring: command-center-monitoring.md
+  - Development and reference:
+      - Development: development.md
+      - Hardware reference: hardware-reference.md
