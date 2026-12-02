@@ -1,9 +1,9 @@
 # Installation
 
-No prebuilt image is currently published in
-[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases).
-For now, use this guide to install on a Raspberry Pi 4 or another compatible
-Ubuntu system. To build a flashable image yourself, see the
+A prebuilt image is available from
+[Zenodo](https://zenodo.org/records/24753580). To install manually, use this
+guide for a Raspberry Pi 4 or another compatible Ubuntu system. To build a
+flashable image yourself, see the
 [Raspberry Pi image guide](raspberry-pi-image.md).
 
 ## Supported platform

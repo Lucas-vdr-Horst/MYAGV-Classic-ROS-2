@@ -33,10 +33,10 @@ Watch the [20-second floor teleoperation demo](docs/videos/teleop-floor-test.mp4
 
 ## Get started
 
-There is currently no prebuilt image in
-[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases).
-For now, install Ubuntu Server 24.04 LTS (64-bit) on the Raspberry Pi 4 or
-another compatible computer, then follow the
+A prebuilt image is available from
+[Zenodo](https://zenodo.org/records/24753580). To install manually instead,
+install Ubuntu Server 24.04 LTS (64-bit) on the Raspberry Pi 4 or another
+compatible computer, then follow the
 [manual installation guide](docs/installation.md):
 
 ```bash

@@ -2,20 +2,20 @@
 
 The image builder in this repository starts from 64-bit Ubuntu Server 24.04
 for Raspberry Pi, installs ROS 2 Jazzy and project dependencies, imports the
-pinned YDLIDAR ROS driver, and builds the workspace before first boot. There
-is currently no prebuilt image in
-[GitHub Releases](https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2/releases);
-use [manual installation](installation.md) to set up the robot now.
+pinned YDLIDAR ROS driver, and builds the workspace before first boot. A
+prebuilt image is available from
+[Zenodo](https://zenodo.org/records/24753580); you can also use
+[manual installation](installation.md).
 
-The previously prepared SD-card image was not rebuilt after the latest
-software changes. Treat image files as experimental until you have built from
-current source and verified a clean first boot.
+The published v1 image predates recent software changes. Treat it as
+experimental; verify a clean first boot and hardware operation before relying
+on it.
 
 ## Flash and boot an image
 
-No prebuilt image is published at present. Obtain an `.img.xz` file by building
-one with the [instructions below](#build-the-image-yourself), or download one
-from GitHub Releases if an asset is published later.
+Download the `.img.xz` image from the
+[Zenodo record](https://zenodo.org/records/24753580), or build one yourself
+with the [instructions below](#build-the-image-yourself).
 
 Flash the `.img.xz` file to an SD card with an imager that supports compressed
 `.img.xz` files.
