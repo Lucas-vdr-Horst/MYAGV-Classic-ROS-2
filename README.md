@@ -36,11 +36,12 @@ another compatible computer, then follow the
 git clone https://github.com/Lucas-vdr-Horst/MYAGV-Classic-ROS-2.git
 cd MYAGV-Classic-ROS-2
 ./install.sh
-vcs import src < config/ros.repos
-source /opt/ros/jazzy/setup.bash
-colcon build --base-paths src
-source install/setup.bash
 ```
+
+The installer adds the pinned YDLIDAR ROS driver and builds the workspace.
+Open a new terminal after it finishes; ROS and the project packages are
+automatically available there. To rebuild after changing source files, run
+`./build-workspace.sh`.
 
 Before a first motor test, read the
 [robot operation safety notes](docs/robot-operation.md#safety-first).

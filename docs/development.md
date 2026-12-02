@@ -17,8 +17,9 @@ src/
 command_center/            Docker and RViz configuration
 aibot_backup/              Historical ROS 1 files, ignored by colcon
 config/                    Installer configuration and ROS source manifest
-image/                     Raspberry Pi image build and Wi-Fi helper
-install.sh                 Platform, dependency, and udev setup
+pi-image/                   Raspberry Pi image build and Wi-Fi helper
+install.sh                 Platform, dependency, udev, and workspace setup
+build-workspace.sh         Pinned source import and clean workspace build
 ```
 
 `aibot_motor_board` owns the AIBOT board protocol, motor driver, odometry, and
@@ -29,27 +30,26 @@ publishes its description and fixed-link transforms. `aibot_bringup` composes
 the module launches without duplicating their node configuration.
 
 The upstream YDLIDAR ROS driver URL and exact commit are tracked in
-`config/ros.repos`. After running `install.sh` (which installs `vcstool`),
-import it into the workspace:
+`config/ros.repos`. The installer imports this source and builds the workspace.
+To repeat that build after source changes, run:
 
 ```bash
-vcs import src < config/ros.repos
+./build-workspace.sh
 ```
 
-The source checkout is gitignored. The YDLIDAR SDK is separate from the ROS
-driver and is installed by `install.sh` from its own pinned revision.
+The helper imports the pinned source if needed and builds against only the
+ROS underlay, avoiding stale workspace overlays in the build environment. The
+source checkout is gitignored. The YDLIDAR SDK is separate from the ROS driver
+and is installed by `install.sh` from its own pinned revision.
 
 ## Build and test
 
-Build from the repository root in a fresh shell that has not sourced this
-workspace's `install/setup.bash`. Source the workspace only after the build;
-otherwise colcon can warn that packages override themselves.
+The installer performs the initial build. For later builds, use
+`./build-workspace.sh`; it prepares a clean ROS underlay environment itself.
+New terminals load the workspace overlay from the user's `.bashrc`.
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-vcs import src < config/ros.repos
-colcon build --base-paths src
-source install/setup.bash
+./build-workspace.sh
 ```
 
 Run the local package tests with colcon:
@@ -62,7 +62,6 @@ colcon test-result --verbose
 Or run the Python tests directly:
 
 ```bash
-source /opt/ros/jazzy/setup.bash
 PYTHONPATH="src/aibot_motor_board:$PYTHONPATH" \
   python3 -m pytest src/aibot_motor_board/test
 PYTHONPATH="src/aibot_camera:$PYTHONPATH" \

@@ -18,13 +18,12 @@ power connection has caused a Raspberry Pi reboot.
 
 ## Build and environment
 
-From the repository root:
+The installer imports the pinned ROS driver and builds the workspace. New
+terminals automatically load the ROS and workspace environments. To rebuild
+after changing source files, run this from the repository root:
 
 ```bash
-vcs import src < config/ros.repos
-source /opt/ros/jazzy/setup.bash
-colcon build --base-paths src
-source install/setup.bash
+./build-workspace.sh
 ```
 
 Use the motor and sensor launches in separate terminals as needed. The
@@ -117,8 +116,8 @@ mounting and TF setup before using scan geometry in downstream applications.
 
 ## Camera
 
-After building and sourcing the workspace, start the OV5647 camera stream
-independently when needed:
+With the workspace installed, start the OV5647 camera stream independently
+when needed:
 
 ```bash
 ros2 launch aibot_camera camera.launch.py
