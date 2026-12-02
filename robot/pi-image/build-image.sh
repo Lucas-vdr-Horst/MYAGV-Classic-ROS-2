@@ -242,9 +242,22 @@ install -D -m 0644 "$IMAGE_DIR/99-myagv-cloud-init.cfg" \
     "$ROOTFS/etc/cloud/cloud.cfg.d/99-myagv.cfg"
 install -D -m 0644 "$IMAGE_DIR/00-myagv-password-auth.conf" \
     "$ROOTFS/etc/ssh/sshd_config.d/00-myagv-password-auth.conf"
-if ! chroot "$ROOTFS" /usr/sbin/sshd -T | grep -qx 'passwordauthentication yes'; then
-    fail "Password authentication is not enabled in the image's effective SSH configuration"
-fi
+# A fresh cloud image has no host keys until first boot, but sshd -T requires one.
+(
+    ssh_check_dir="$(mktemp -d "$ROOTFS/tmp/myagv-ssh-check.XXXXXX")" \
+        || fail "Could not create a temporary SSH validation directory"
+    trap 'rm -f -- "$ssh_check_dir/hostkey" "$ssh_check_dir/hostkey.pub"; rmdir -- "$ssh_check_dir"' EXIT
+    ssh_check_key="/tmp/${ssh_check_dir##*/}/hostkey"
+    if ! chroot "$ROOTFS" /usr/bin/ssh-keygen -q -t ed25519 -N "" -f "$ssh_check_key"; then
+        fail "Could not create a temporary host key to validate SSH configuration"
+    fi
+    if ! effective_ssh_config="$(chroot "$ROOTFS" /usr/sbin/sshd -T -o "HostKey=$ssh_check_key")"; then
+        fail "Could not evaluate the image's effective SSH configuration"
+    fi
+    if ! grep -qx 'passwordauthentication yes' <<< "$effective_ssh_config"; then
+        fail "Password authentication is not enabled in the image's effective SSH configuration"
+    fi
+)
 install -D -m 0755 "$IMAGE_DIR/set-myagv-hostname.sh" \
     "$ROOTFS/usr/local/sbin/set-myagv-hostname"
 install -D -m 0644 "$IMAGE_DIR/myagv-set-hostname.service" \
