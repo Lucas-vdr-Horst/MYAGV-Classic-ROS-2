@@ -6,11 +6,34 @@ fail() {
     exit 1
 }
 
-[[ $# -eq 1 && -d "$1" ]] \
-    || fail "Usage: $0 /path/to/mounted/system-boot"
+[[ $# -le 1 ]] || fail "Usage: $0 [system-boot-mountpoint]"
 command -v findmnt >/dev/null || fail "Missing host dependency: findmnt"
 
-BOOT_PARTITION="$(cd "$1" && pwd)"
+if [[ $# -eq 1 ]]; then
+    [[ -d "$1" ]] || fail "Mountpoint does not exist: $1"
+    BOOT_PARTITION="$(cd "$1" && pwd)"
+else
+    if mounted_targets="$(findmnt --noheadings --raw --list --output TARGET --source LABEL=system-boot 2>/dev/null)"; then
+        :
+    else
+        findmnt_status=$?
+        (( findmnt_status == 1 )) \
+            || fail "Could not search mounted filesystems for system-boot. Pass its mountpoint explicitly."
+        mounted_targets=""
+    fi
+    [[ -n "$mounted_targets" ]] \
+        || fail "No mounted system-boot partition found. Insert and mount the SD card, or pass its mountpoint."
+    mapfile -t boot_mounts <<< "$mounted_targets"
+    if (( ${#boot_mounts[@]} > 1 )); then
+        printf 'Multiple system-boot partitions found:\n' >&2
+        printf '  %b\n' "${boot_mounts[@]}" >&2
+        fail "Pass the desired mountpoint as the argument."
+    fi
+    printf -v BOOT_PARTITION '%b' "${boot_mounts[0]}"
+    [[ -d "$BOOT_PARTITION" ]] || fail "Detected mountpoint does not exist: $BOOT_PARTITION"
+    BOOT_PARTITION="$(cd "$BOOT_PARTITION" && pwd)"
+fi
+
 [[ "$(findmnt --noheadings --output LABEL --mountpoint "$BOOT_PARTITION" 2>/dev/null | tr -d '[:space:]')" == "system-boot" ]] \
     || fail "$BOOT_PARTITION is not a mounted system-boot partition."
 

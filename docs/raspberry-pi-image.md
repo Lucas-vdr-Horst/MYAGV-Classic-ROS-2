@@ -41,18 +41,16 @@ the image only on a trusted network until then.
 
 This is optional if you will connect the Pi over Ethernet. After flashing,
 mount the SD card's `system-boot` partition on your computer. A desktop file
-manager usually mounts it automatically; find its mount path with:
+manager usually mounts it automatically. From a checkout of this repository,
+run the Wi-Fi helper; it detects the mounted partition by its `system-boot`
+label:
 
 ```bash
-findmnt -t vfat -o LABEL,TARGET
+sudo ./robot/pi-image/configure-wifi.sh
 ```
 
-From a checkout of this repository, run the Wi-Fi helper and pass the mounted
-`system-boot` path:
-
-```bash
-sudo ./robot/pi-image/configure-wifi.sh /path/to/mounted/system-boot
-```
+If multiple `system-boot` partitions are mounted, pass the desired mountpoint
+as an argument.
 
 The helper prompts for the Wi-Fi network name and WPA/WPA2 personal password.
 It writes a cloud-init `network-config` containing both Ethernet DHCP and the
