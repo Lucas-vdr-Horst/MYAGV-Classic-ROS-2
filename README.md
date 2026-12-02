@@ -13,10 +13,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Project_packages-GPL--3.0--or--later-blue" alt="Project packages: GPL-3.0-or-later"></a>
 </p>
 
-ROS 2 Jazzy support for the Elephant Robotics MyAGV, targeting Ubuntu Server
-24.04 on a Raspberry Pi 4. The workspace includes the motor-board driver,
-lidar and camera support, and a Docker-based RViz monitor for a separate
-command-center computer.
+The goal of this project is to provide a modern ROS 2 software platform for
+the older Elephant Robotics MyAGV generation, not the newer
+2023 model. “MyAGV Classic” is our descriptive name for this older robot, not
+an official Elephant Robotics model name.
+
+The ROS 2 Jazzy workspace targets Ubuntu Server 24.04 on a Raspberry Pi 4. It
+includes the motor-board driver, lidar and camera support, and a Docker-based
+RViz monitor for a separate command-center computer.
 
 Basic teleoperation has been demonstrated, but mapping and autonomous
 navigation are future work. See the [project status](docs/index.md#project-status)
