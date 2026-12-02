@@ -8,11 +8,27 @@ ROS_PACKAGE="ros-${ROS_DISTRO_NAME}-ros-base" # no GUI tools on a headless serve
 UBUNTU_REQUIRED="noble"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 YDLIDAR_SDK_COMMIT="e008f32ed7477c6351b49e2215f8fc5a797b8959"
-YDLIDAR_SDK_MANIFEST="/var/lib/aibot/ydlidar-sdk-install-manifest.txt"
 IMAGE_BUILD=false
 
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+timed_step() {
+    local name="$1"
+    shift
+    local start_ms status elapsed_ms
+    start_ms="$(date +%s%3N)"
+    log "$name"
+    if "$@"; then
+        status=0
+    else
+        status=$?
+    fi
+    elapsed_ms=$(( $(date +%s%3N) - start_ms ))
+    printf 'TIMING: %s: %d.%03d seconds\n' \
+        "$name" "$((elapsed_ms / 1000))" "$((elapsed_ms % 1000))"
+    return "$status"
+}
 
 if [[ $EUID -eq 0 ]]; then
     SUDO=""
@@ -64,10 +80,10 @@ enable_repositories() {
 }
 
 install_ros() {
-    log "Installing ${ROS_PACKAGE} and ros-dev-tools"
+    log "Installing ${ROS_PACKAGE}"
     $SUDO apt-get update
     $SUDO apt-get upgrade -y
-    $SUDO apt-get install -y "$ROS_PACKAGE" ros-dev-tools
+    $SUDO apt-get install -y "$ROS_PACKAGE"
 }
 
 setup_environment() {
@@ -77,6 +93,12 @@ setup_environment() {
     if ! grep -qxF "$line" "$bashrc" 2>/dev/null; then
         log "Adding ROS 2 environment to ${bashrc}"
         echo "$line" >> "$bashrc"
+    fi
+    local workspace_setup="${REPO_ROOT}/install/setup.bash"
+    if ! grep -Fq "$workspace_setup" "$bashrc" 2>/dev/null; then
+        log "Adding the workspace overlay to ${bashrc}"
+        printf '\nif [[ -f %q ]]; then\n    source %q\nfi\n' \
+            "$workspace_setup" "$workspace_setup" >> "$bashrc"
     fi
 }
 
@@ -93,75 +115,30 @@ bashrc_path() {
 }
 
 reload_motor_udev_rule() {
-    local action="$1"
     [[ "$IMAGE_BUILD" == false ]] || return 0
     command -v udevadm >/dev/null || die "udevadm is required to apply the motor board rule"
     $SUDO udevadm control --reload-rules
-    $SUDO udevadm trigger --action="$action" --subsystem-match=tty \
+    $SUDO udevadm trigger --action=add --subsystem-match=tty \
         --property-match='ID_SERIAL_SHORT=AIBOT*' --settle
 }
 
 reload_lidar_udev_rule() {
-    local action="$1"
     [[ "$IMAGE_BUILD" == false ]] || return 0
     command -v udevadm >/dev/null || die "udevadm is required to apply the lidar rule"
     $SUDO udevadm control --reload-rules
-    $SUDO udevadm trigger --action="$action" --subsystem-match=tty \
+    $SUDO udevadm trigger --action=add --subsystem-match=tty \
         --property-match='ID_SERIAL_SHORT=0001' --settle
 }
 
-uninstall_ydlidar_sdk() {
-    if [[ -f "$YDLIDAR_SDK_MANIFEST" ]]; then
-        log "Removing files installed by the YDLIDAR SDK"
-        while IFS= read -r installed_file; do
-            [[ "$installed_file" == /usr/local/* ]] \
-                || die "Unexpected path in YDLIDAR SDK manifest: ${installed_file}"
-            $SUDO rm -f -- "$installed_file"
-        done < "$YDLIDAR_SDK_MANIFEST"
-        $SUDO rm -f -- "$YDLIDAR_SDK_MANIFEST"
-        $SUDO ldconfig
-    fi
-}
-
-uninstall() {
-    log "Uninstalling ROS 2 ${ROS_DISTRO_NAME}"
-    uninstall_ydlidar_sdk
-    $SUDO rm -f \
-        /etc/udev/rules.d/99-aibot-base.rules \
-        /etc/udev/rules.d/99-aibot-motor-board.rules \
-        /etc/udev/rules.d/99-aibot-motor.rules \
-        /etc/udev/rules.d/99-aibot-lidar.rules
-    if [[ -f /etc/netplan/60-ethernet-dhcp.yaml ]]; then
-        $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
-        command -v netplan >/dev/null && $SUDO netplan apply || true
-    fi
-    if command -v udevadm >/dev/null; then
-        reload_motor_udev_rule change
-        reload_lidar_udev_rule change
-    fi
-    $SUDO apt-get remove -y "~nros-${ROS_DISTRO_NAME}-*" || true
-    $SUDO apt-get remove -y ros2-apt-source || true
-    $SUDO apt-get update
-    $SUDO apt-get autoremove -y
-
-    local bashrc
-    bashrc="$(bashrc_path)"
-    if [[ -f "$bashrc" ]]; then
-        sed -i "\|^source /opt/ros/${ROS_DISTRO_NAME}/setup.bash\$|d" "$bashrc"
-    fi
-
-    # Locale settings and the universe repository are left untouched on purpose.
-    log "Uninstall complete"
-}
-
 install_base_dependencies() {
-    log "Installing motor-board and ROS development dependencies"
+    log "Installing motor-board and ROS build dependencies"
+    $SUDO apt-get update
     $SUDO apt-get install -y \
-        net-tools \
         openssh-server \
         python3-serial \
         python3-pytest \
         python3-vcstool \
+        ros-dev-tools \
         "ros-${ROS_DISTRO_NAME}-geometry-msgs" \
         "ros-${ROS_DISTRO_NAME}-nav-msgs" \
         "ros-${ROS_DISTRO_NAME}-sensor-msgs" \
@@ -180,17 +157,13 @@ install_sensor_dependencies() {
         python3-numpy \
         python3-opencv \
         python3-pil \
-        v4l-utils \
-        "ros-${ROS_DISTRO_NAME}-std-srvs" \
-        "ros-${ROS_DISTRO_NAME}-visualization-msgs"
+        v4l-utils
 }
 
-install_aras_dependencies() {
-    log "Installing ARAS mapping dependencies"
+install_description_dependencies() {
+    log "Installing robot-description dependencies"
     $SUDO apt-get install -y \
-        "ros-${ROS_DISTRO_NAME}-nav2-map-server" \
         "ros-${ROS_DISTRO_NAME}-robot-state-publisher" \
-        "ros-${ROS_DISTRO_NAME}-slam-toolbox" \
         "ros-${ROS_DISTRO_NAME}-xacro"
 }
 
@@ -220,7 +193,6 @@ checkout_pinned_repository() {
 install_ydlidar_sdk() {
     local sdk_source="${REPO_ROOT}/build/ydlidar_sdk_source"
     local sdk_build="${REPO_ROOT}/build/ydlidar_sdk"
-    local install_manifest="${sdk_build}/install_manifest.txt"
 
     log "Building the pinned YDLIDAR SDK"
     checkout_pinned_repository \
@@ -232,9 +204,6 @@ install_ydlidar_sdk() {
         -DCMAKE_INSTALL_PREFIX=/usr/local
     cmake --build "$sdk_build" --parallel "$(nproc)"
     $SUDO cmake --install "$sdk_build"
-    [[ -s "$install_manifest" ]] \
-        || die "YDLIDAR SDK install manifest was not generated at ${install_manifest}"
-    $SUDO install -D -m 0644 "$install_manifest" "$YDLIDAR_SDK_MANIFEST"
     $SUDO ldconfig
 }
 
@@ -247,7 +216,8 @@ install_motor_udev_rule() {
     $SUDO install -m 0644 \
         "${REPO_ROOT}/src/aibot_motor_board/config/99-aibot-motor-board.rules" \
         /etc/udev/rules.d/99-aibot-motor-board.rules
-    reload_motor_udev_rule add
+    reload_motor_udev_rule
+    [[ "$IMAGE_BUILD" == false ]] || return 0
     if [[ -e /dev/linobase ]]; then
         properties="$(udevadm info --query=property --name=/dev/linobase)" \
             || die "Could not identify /dev/linobase"
@@ -265,9 +235,10 @@ install_lidar_udev_rule() {
     local properties
     log "Installing AIBOT lidar udev rule"
     $SUDO install -m 0644 \
-        "${REPO_ROOT}/config/99-aibot-lidar.rules" \
+        "${REPO_ROOT}/src/aibot_lidar/config/99-aibot-lidar.rules" \
         /etc/udev/rules.d/99-aibot-lidar.rules
-    reload_lidar_udev_rule add
+    reload_lidar_udev_rule
+    [[ "$IMAGE_BUILD" == false ]] || return 0
     if [[ -e /dev/ydlidar ]]; then
         properties="$(udevadm info --query=property --name=/dev/ydlidar)" \
             || die "Could not identify /dev/ydlidar"
@@ -281,28 +252,17 @@ install_lidar_udev_rule() {
     fi
 }
 
-install_ethernet_netplan() {
-    command -v netplan >/dev/null || { printf 'WARNING: netplan not found, skipping Ethernet setup\n' >&2; return; }
-    log "Enabling DHCP on the Ethernet port via Netplan"
-    $SUDO install -m 0600 "${REPO_ROOT}/config/60-ethernet-dhcp.yaml" /etc/netplan/60-ethernet-dhcp.yaml
-    if ! $SUDO netplan generate; then
-        $SUDO rm -f /etc/netplan/60-ethernet-dhcp.yaml
-        die "Netplan rejected the Ethernet configuration"
-    fi
-    [[ "$IMAGE_BUILD" == true ]] || $SUDO netplan apply
-}
-
 usage() {
-    echo "Usage: $0 [--motor-udev-only|--lidar-udev-only|--uninstall|--image-build]"
+    echo "Usage: $0 [--image-build]"
 }
 
 main() {
     case "${1:-}" in
         "") ;;
-        --uninstall) check_platform; uninstall; return ;;
-        --motor-udev-only) check_platform; install_motor_udev_rule; return ;;
-        --lidar-udev-only) check_platform; install_lidar_udev_rule; return ;;
-        --image-build) IMAGE_BUILD=true ;;
+        --image-build)
+            [[ $# -eq 1 ]] || { usage >&2; exit 1; }
+            IMAGE_BUILD=true
+            ;;
         -h|--help) usage; return ;;
         *) usage >&2; exit 1 ;;
     esac
@@ -312,21 +272,25 @@ main() {
     if ros_installed; then
         log "ROS 2 ${ROS_DISTRO_NAME} is already installed, skipping"
     else
-        set_locale
-        enable_repositories
-        install_ros
+        timed_step "Configure locale" set_locale
+        timed_step "Configure ROS apt repository" enable_repositories
+        timed_step "Install ROS base" install_ros
         ros_installed || die "ROS 2 ${ROS_DISTRO_NAME} installation failed"
     fi
     setup_environment
-    install_base_dependencies
-    install_sensor_dependencies
-    install_aras_dependencies
-    install_ydlidar_sdk
-    install_motor_udev_rule
-    install_lidar_udev_rule
-    install_ethernet_netplan
+    timed_step "Install base and ROS build dependencies" install_base_dependencies
+    timed_step "Install camera and lidar dependencies" install_sensor_dependencies
+    timed_step "Install robot-description dependencies" install_description_dependencies
+    timed_step "Build and install YDLIDAR SDK" install_ydlidar_sdk
+    timed_step "Install motor-board udev rule" install_motor_udev_rule
+    timed_step "Install lidar udev rule" install_lidar_udev_rule
+    timed_step "Import and build ROS workspace" "${REPO_ROOT}/build-workspace.sh"
 
-    log "Done. Build the workspace with: source /opt/ros/${ROS_DISTRO_NAME}/setup.bash && colcon build --base-paths src"
+    if [[ "$IMAGE_BUILD" == true ]]; then
+        log "System dependencies and the ROS workspace are ready in the image."
+    else
+        log "Done. Open a new shell to use the ROS workspace. Rebuild source changes with ./build-workspace.sh."
+    fi
 }
 
 main "$@"

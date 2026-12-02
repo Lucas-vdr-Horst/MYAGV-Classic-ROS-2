@@ -26,8 +26,11 @@ Expected serials are `AIBOT_V34` for the motor board and `0001` for the lidar
 adapter. Reapply the relevant rule:
 
 ```bash
-./install.sh --motor-udev-only
-./install.sh --lidar-udev-only
+sudo udevadm control --reload-rules
+sudo udevadm trigger --action=add --subsystem-match=tty \
+  --property-match='ID_SERIAL_SHORT=AIBOT*'
+sudo udevadm trigger --action=add --subsystem-match=tty \
+  --property-match='ID_SERIAL_SHORT=0001'
 ```
 
 Then check the rule file and stable symlink:
