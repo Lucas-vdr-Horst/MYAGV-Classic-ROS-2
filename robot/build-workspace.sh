@@ -32,7 +32,10 @@ cd "$REPO_ROOT"
 unset AMENT_PREFIX_PATH COLCON_PREFIX_PATH CMAKE_PREFIX_PATH
 unset LD_LIBRARY_PATH PYTHONPATH ROS_PACKAGE_PATH
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# ROS setup scripts read optional variables such as AMENT_TRACE_SETUP_FILES.
+set +u
 source "$ROS_SETUP"
+set -u
 
 timed_step "Import pinned ROS source dependencies" \
     vcs import --input ros.repos src
