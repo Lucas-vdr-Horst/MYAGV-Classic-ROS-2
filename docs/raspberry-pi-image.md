@@ -126,7 +126,9 @@ The output is
 `output/myagv-classic-ros-2-ubuntu-24.04-arm64.img.xz`. Builder output is
 streamed to the terminal and saved to
 `output/logs/build-<UTC timestamp>-<pid>.log`; the log directory is private to
-the build user and ignored by Git.
+the build user and ignored by Git. The log and terminal output include elapsed
+times for each major image phase, plus separate timings for dependency
+installation, the YDLIDAR SDK, source import, and the workspace build.
 
 The builder verifies the downloaded Ubuntu image against its checksum file,
 enables the `noble-updates` pocket when needed, enables SSH, installs project

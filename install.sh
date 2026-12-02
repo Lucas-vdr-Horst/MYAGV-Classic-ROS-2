@@ -13,6 +13,23 @@ IMAGE_BUILD=false
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
+timed_step() {
+    local name="$1"
+    shift
+    local start_ms status elapsed_ms
+    start_ms="$(date +%s%3N)"
+    log "$name"
+    if "$@"; then
+        status=0
+    else
+        status=$?
+    fi
+    elapsed_ms=$(( $(date +%s%3N) - start_ms ))
+    printf 'TIMING: %s: %d.%03d seconds\n' \
+        "$name" "$((elapsed_ms / 1000))" "$((elapsed_ms % 1000))"
+    return "$status"
+}
+
 if [[ $EUID -eq 0 ]]; then
     SUDO=""
 else
@@ -266,20 +283,20 @@ main() {
     if ros_installed; then
         log "ROS 2 ${ROS_DISTRO_NAME} is already installed, skipping"
     else
-        set_locale
-        enable_repositories
-        install_ros
+        timed_step "Configure locale" set_locale
+        timed_step "Configure ROS apt repository" enable_repositories
+        timed_step "Install ROS base" install_ros
         ros_installed || die "ROS 2 ${ROS_DISTRO_NAME} installation failed"
     fi
     setup_environment
-    install_base_dependencies
-    install_sensor_dependencies
-    install_description_dependencies
-    install_ydlidar_sdk
-    install_motor_udev_rule
-    install_lidar_udev_rule
-    install_ethernet_netplan
-    "${REPO_ROOT}/build-workspace.sh"
+    timed_step "Install base and ROS build dependencies" install_base_dependencies
+    timed_step "Install camera and lidar dependencies" install_sensor_dependencies
+    timed_step "Install robot-description dependencies" install_description_dependencies
+    timed_step "Build and install YDLIDAR SDK" install_ydlidar_sdk
+    timed_step "Install motor-board udev rule" install_motor_udev_rule
+    timed_step "Install lidar udev rule" install_lidar_udev_rule
+    timed_step "Configure Ethernet DHCP" install_ethernet_netplan
+    timed_step "Import and build ROS workspace" "${REPO_ROOT}/build-workspace.sh"
 
     if [[ "$IMAGE_BUILD" == true ]]; then
         log "System dependencies and the ROS workspace are ready in the image."
