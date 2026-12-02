@@ -1,6 +1,6 @@
-/build/
-/install/
-/log/
+/robot/build/
+/robot/install/
+/robot/log/
 __pycache__/
 *.py[cod]
 .pytest_cache/
