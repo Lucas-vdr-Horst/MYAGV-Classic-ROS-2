@@ -85,6 +85,31 @@ motor driver clamps commanded speed and zeros output after 0.25 seconds
 without a command, but this is not a physical emergency stop. Keep the wheels
 raised for first tests, use conservative speeds, and verify stopping behavior.
 
+### Quick odometry experiment
+
+Start the base driver and teleoperation in separate terminals, then start the
+recorder in a third:
+
+```bash
+ros2 run aibot_motor_board measure_odometry
+```
+
+Choose forward, backward, left/right strafe, or clockwise/counter-clockwise
+rotation. The recorder snapshots `/odom` before and after each manually driven
+trial; stop the robot before confirming each snapshot, then enter the tape-
+measured distance in metres or turn angle in degrees. Translation trials report
+along-axis error and cross-axis drift; rotation trials report angle error and
+translation drift. Results are printed and saved after each trial to a
+timestamped CSV in the current directory. For a quick check, try a measured
+1 m forward move, a 1 m sideways move, and a slow full rotation from a marked
+heading. Repeat each if time permits.
+
+Use a flat, clear area, secure the robot against unintended movement between
+trials, and keep the speed low. This tool only records odometry; it does not
+command the robot. The rotation estimate unwraps successive yaw samples, so
+turn slowly enough that the robot does not rotate by half a turn between
+odometry messages. This is a practical check, not a calibration procedure.
+
 ## Lidar
 
 Start the lidar:

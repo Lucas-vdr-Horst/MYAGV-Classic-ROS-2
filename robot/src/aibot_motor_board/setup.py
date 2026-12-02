@@ -25,6 +25,7 @@ setup(
     entry_points={
         "console_scripts": [
             "motor_board_driver = aibot_motor_board.motor_board_driver:main",
+            "measure_odometry = aibot_motor_board.odometry_experiment:main",
         ],
     },
 )
